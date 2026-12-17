@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, errorMessage } from '../data/db'
+import { exportBackup, lastBackupKey, restoreBackup, validateBackup } from '../data/backup'
+import { downloadBlob } from '../data/library'
+import { button, Modal } from '../app/ui'
+import { shortcuts } from '../app/shortcuts'
+import { captureShortcut, captureShortcutKey, captureShortcuts } from '../app/captureShortcut'
+import { Feedback, Field, useAction } from './checklist/controls'
+import { input } from '../app/ui'
+
+const formatSize = (size: number) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(size / (1024 ** 2)) + ' MiB'
+
+function StorageUsage({ revision = 0 }: { revision?: number }) {
+  const [estimate, setEstimate] = useState<StorageEstimate | null>()
+  useEffect(() => {
+    let active = true
+    async function read() {
+      try {
+        const value = await navigator.storage?.estimate?.()
+        if (active) setEstimate(value ?? null)
+      } catch {
+        if (active) setEstimate(null)
+      }
+    }
+    void read()
+    return () => { active = false }
+  }, [revision])
+  return <p>Estimated browser storage: {estimate === undefined ? 'Checking…' :
+    estimate?.usage === undefined ? 'Unavailable' : formatSize(estimate.usage) +
+    (estimate.quota === undefined ? '' : ' used of ' + formatSize(estimate.quota))}</p>
+}
+
+export function Settings() {
+  const preference = useLiveQuery(() => db.metadata.get(captureShortcutKey))
+  const action = useAction()
+  return (
+    <div className="space-y-6">
+      <StorageUsage />
+      <section>
+        <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>
+        <div className="mb-3 max-w-xs">
+          <Field label="Quick Capture shortcut">
+            <select className={input} value={captureShortcut(preference?.value).id} disabled={action.busy}
+              onChange={event => {
+                const value = event.target.value
+                void action.run(() => db.metadata.put({ key: captureShortcutKey, value }))
+              }}>
+              {captureShortcuts.map(option => <option value={option.id} key={option.id}>{option.label}</option>)}
+            </select>
+          </Field>
+          <Feedback error={action.error} />
+        </div>
+        <dl className="divide-y divide-neutral-200 border-y border-neutral-200">
+          {shortcuts.map(shortcut => (
+            <div key={shortcut.label} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <dt>{shortcut.action}</dt>
+              <dd><kbd className="rounded border border-neutral-300 px-2 py-1 text-xs">{shortcut.label}</kbd></dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
+  )
+}
+
+export function Backup() {
+  const last = useLiveQuery(() => db.metadata.get(lastBackupKey))
+  const [pending, setPending] = useState<Awaited<ReturnType<typeof validateBackup>> | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState<{ text: string; error: boolean }>()
+  const [revision, setRevision] = useState(0)
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setFeedback(undefined)
+    try {
+      await action()
+    } catch (error) {
+      setFeedback({ text: errorMessage(error), error: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="space-y-1 text-sm">
+        <p>Last backup export: {last ? new Date(last.value).toLocaleString() : 'None recorded'}</p>
+        <StorageUsage revision={revision} />
+      </div>
+      <section className="space-y-2 border-t border-neutral-200 pt-4">
+        <h2 className="font-semibold">Export database</h2>
+        <p className="text-sm">Download a JSON backup containing records, Trash, and attachment contents, including data from retired modules.</p>
+        <button className={button} disabled={busy} onClick={() => void run(async () => {
+          const { blob, exportedAt } = await exportBackup()
+          downloadBlob(blob, 'lancer-backup-' + exportedAt.slice(0, 10) + '.json')
+          await db.metadata.put({ key: lastBackupKey, value: exportedAt })
+          setFeedback({ text: 'Backup download requested.', error: false })
+        })}>Download backup</button>
+      </section>
+      <section className="space-y-2 border-t border-neutral-200 pt-4">
+        <h2 className="font-semibold">Restore from a backup</h2>
+        <p className="text-sm">Choose a backup to validate it. Restore adds records to this browser and rejects overlapping IDs.</p>
+        <input aria-label="Choose backup file" type="file" accept=".json,application/json" disabled={busy}
+          className="max-w-full text-sm file:mr-3 file:rounded file:border file:border-neutral-300 file:bg-white file:px-3 file:py-2"
+          onChange={event => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            if (file) void run(async () => { setPending(await validateBackup(file)) })
+          }} />
+      </section>
+      {busy && <p role="status">Working…</p>}
+      {feedback && <p role={feedback.error ? 'alert' : 'status'} className="border-l-2 border-neutral-500 pl-3">{feedback.text}</p>}
+      {pending && <Modal title="Review backup import" close={() => setPending(null)}>
+        <p className="mb-4">{pending.records.length} records and {pending.attachments.length} attachments passed validation.</p>
+        <button className={button} onClick={() => {
+          setPending(null)
+          void run(async () => {
+            await restoreBackup(pending)
+            setRevision(value => value + 1)
+            setFeedback({ text: 'Backup imported successfully.', error: false })
+          })
+        }}>Import backup</button>
+      </Modal>}
+    </div>
+  )
+}
+
+
