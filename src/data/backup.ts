@@ -80,7 +80,7 @@ function assertUnique<T>(items: T[], key: (item: T) => string) {
 export async function validateBackup(file: Blob, format = 'lancer-backup'): Promise<Snapshot> {
   const value: unknown = JSON.parse(await file.text())
   if (!object(value) || value.format !== format || value.formatVersion !== 1 ||
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, schemaVersion].some(version => version === value.schemaVersion) || !date(value.exportedAt)) {
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, schemaVersion].some(version => version === value.schemaVersion) || !date(value.exportedAt)) {
     throw new Error('Unsupported Lancer backup format or database version.')
   }
   if (!Array.isArray(value.records) || !Array.isArray(value.attachments) || !Array.isArray(value.metadata)) {

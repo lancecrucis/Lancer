@@ -26,9 +26,13 @@ function StorageUsage({ revision = 0 }: { revision?: number }) {
     void read()
     return () => { active = false }
   }, [revision])
-  return <p>Estimated browser storage: {estimate === undefined ? 'Checking…' :
+  const nearlyFull = estimate?.usage !== undefined && estimate.quota !== undefined && estimate.quota > 0 && estimate.usage / estimate.quota >= 0.9
+  return <div className="space-y-1"><p>Estimated browser storage: {estimate === undefined ? 'Checking…' :
     estimate?.usage === undefined ? 'Unavailable' : formatSize(estimate.usage) +
     (estimate.quota === undefined ? '' : ' used of ' + formatSize(estimate.quota))}</p>
+    {estimate === null && <p role="status" className="text-sm text-amber-800">Storage estimates are unavailable in this browser. Keep regular backups.</p>}
+    {nearlyFull && <p role="alert" className="text-sm text-red-700">Browser storage is nearly full. Download a backup and free space before adding large files.</p>}
+  </div>
 }
 
 export function Settings() {

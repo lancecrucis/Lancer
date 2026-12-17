@@ -12,6 +12,7 @@ export type Activity = {
   taskId: string | null; roadmapId: string | null; nodeId: string | null; learningItemId?: string; workoutRoutineId?: string
   opportunityId?: string; opportunityPurpose?: string
   projectId?: string; projectPurpose?: string
+  mediaId?: string
 }
 export type Draft = Activity & { start: number; end: number; status: Status }
 export type Origin = { lineage: string; day: string }
@@ -142,10 +143,11 @@ export const occurrenceId = ({ lineage, day }: Origin) => 'time-slot:' + lineage
 
 export function activityOf(block: Block): Activity {
   const { description, categoryId, color, taskId, roadmapId, nodeId } = block.data
-  const { learningItemId, workoutRoutineId, opportunityId, opportunityPurpose, projectId, projectPurpose } = block.data
+  const { learningItemId, workoutRoutineId, opportunityId, opportunityPurpose, projectId, projectPurpose, mediaId } = block.data
   return { title: block.title, description, categoryId, color, taskId, roadmapId, nodeId,
     ...(learningItemId ? { learningItemId } : {}), ...(workoutRoutineId ? { workoutRoutineId } : {}),
-    ...(opportunityId ? { opportunityId, opportunityPurpose } : {}), ...(projectId ? { projectId, projectPurpose } : {}) }
+    ...(opportunityId ? { opportunityId, opportunityPurpose } : {}), ...(projectId ? { projectId, projectPurpose } : {}),
+    ...(mediaId ? { mediaId } : {}) }
 }
 export const draftOf = (block: Block): Draft => ({ ...activityOf(block), start: block.data.start, end: block.data.end, status: block.data.status })
 

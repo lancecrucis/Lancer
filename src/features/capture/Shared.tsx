@@ -8,7 +8,7 @@ import { AttachmentActions } from '../AttachmentActions'
 import { Feedback, Field, useAction } from '../checklist/controls'
 import { priorities, type Priority, type TaskFields } from '../checklist/model'
 
-export function destinationPath(target: { module: 'quick-notes' | 'checklist' | 'inbox' | 'project-and-idea-incubator' | 'resource-vault'; id: string }) {
+export function destinationPath(target: { module: 'quick-notes' | 'checklist' | 'inbox' | 'project-and-idea-incubator' | 'resource-vault' | 'bucket-list'; id: string }) {
   const parameter = target.module === 'checklist' ? 'task' : target.module === 'quick-notes' ? 'note' : 'item'
   return pathFor(target.module) + '?' + new URLSearchParams({ [parameter]: target.id })
 }
@@ -84,8 +84,8 @@ export function TaskConversion({ title, content, close, convert }: {
   </Modal>
 }
 
-export function DestinationLink({ target, onNavigate }: { onNavigate?: () => void; target: { module: 'quick-notes' | 'checklist' | 'inbox' | 'project-and-idea-incubator' | 'resource-vault'; id: string } }) {
-  const label = target.module === 'checklist' ? 'Open Checklist task' : target.module === 'inbox' ? 'Open source capture' : target.module === 'project-and-idea-incubator' ? 'Open project' : target.module === 'resource-vault' ? 'Open resource' : 'Open Quick Note'
+export function DestinationLink({ target, onNavigate }: { onNavigate?: () => void; target: { module: 'quick-notes' | 'checklist' | 'inbox' | 'project-and-idea-incubator' | 'resource-vault' | 'bucket-list'; id: string } }) {
+  const label = target.module === 'checklist' ? 'Open Checklist task' : target.module === 'inbox' ? 'Open source capture' : target.module === 'project-and-idea-incubator' ? 'Open project' : target.module === 'resource-vault' ? 'Open resource' : target.module === 'bucket-list' ? 'Open goal' : 'Open Quick Note'
   return <Link className={button} onClick={onNavigate} to={destinationPath(target)}>{label}</Link>
 }
 

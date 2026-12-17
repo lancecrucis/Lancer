@@ -1,12 +1,12 @@
 # Feature status
 
-The application shell, navigation, radial menu, shortcuts, and local database services are implemented. The module statuses below include Phase 14.
+The application shell, navigation, radial menu, shortcuts, and local database services are implemented. Status describes available workflows, not a fresh end-to-end test of every module.
 
 ## Command Center
 
 | Module | Status |
 | --- | --- |
-| Dashboard | Placeholder |
+| Dashboard | Implemented (Phase 18) |
 | Quick Capture | Implemented |
 | Global Search | Implemented foundation |
 | Inbox | Implemented |
@@ -37,7 +37,7 @@ The application shell, navigation, radial menu, shortcuts, and local database se
 | Workout Tracker | Implemented |
 | Skill Inventory | Implemented |
 | Hobby Inventory | Implemented |
-| Bucket List | Placeholder |
+| Bucket List | Implemented |
 
 ## Career and Opportunities
 
@@ -46,7 +46,6 @@ The application shell, navigation, radial menu, shortcuts, and local database se
 | Jobs Tracker | Implemented |
 | Events Tracker | Implemented |
 | Project and Idea Incubator | Implemented |
-| Certification Tracker | Placeholder |
 
 ## Digital Vault
 
@@ -62,9 +61,8 @@ The application shell, navigation, radial menu, shortcuts, and local database se
 | Module | Status |
 | --- | --- |
 | Subscription Tracker | Placeholder |
-| Watchlist | Placeholder |
-| Reading Shelf | Placeholder |
-| Random Picker | Placeholder |
+| Watchlist | Implemented |
+| Reading Shelf | Implemented |
 | Wishlist | Placeholder |
 | Expense Tracker | Placeholder |
 

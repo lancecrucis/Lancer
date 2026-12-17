@@ -87,3 +87,11 @@ Prompts, workflows, instructions, model configurations, and workflow run progres
 ## Resource Vault in schema version 14
 
 The Resource Vault replaces two placeholder navigation entries while keeping any earlier records and attachments in their original module IDs. Version 14 adds a module and domain index without rewriting prior data. Resources and collections are separate shared records. Membership is stored on both sides, and each collection keeps its own manual resource order. URLs are normalized for duplicate detection by removing a small set of tracking parameters while retaining page paths and meaningful query parameters. The browser attempts a one-time CORS-compatible metadata fetch after saving; failures leave the saved resource intact. A manual refresh is available. View preference uses database metadata, and the existing full backup includes resources, collections, files, and preferences.
+
+## Bucket List in schema version 16
+
+Bucket List goals and user-created categories use the shared records table. Milestones are embedded in their goal with individual soft-deletion timestamps, so goal backups and Trash restoration retain them. Version 16 adds an index for goal category lookup without rewriting earlier records. Covers and files use shared attachments. Related module IDs remain references; deleting or completing a related record does not change the goal. Quick Capture's Goal type is an Inbox item, and conversion records links on both the original capture and goal in one transaction. View preference uses database metadata. Full backup includes all these records and accepts version 15 backups.
+
+## Watchlist and Reading Shelf in schema version 15
+
+Both libraries use `media-title` records in their existing module IDs. Version 15 adds a module/kind/updated timestamp index without changing earlier records. Cover images and other files use shared attachments; Trash uses `deletedAt`. Picker and view preferences use database metadata. Time blocks store a stable media record ID and never synchronize progress. Full backup already exports the shared records, attachments, and metadata tables, and accepts schema 14 backups. Certification Tracker and Random Picker navigation placeholders were removed; any older records and attachments under those IDs remain recoverable through Trash and full backups.

@@ -9,6 +9,7 @@ import { DestinationLink, RecordFiles, TaskConversion } from './Shared'
 import { captures, captureTypes, parseTags, type CaptureItem } from './service'
 import { projects } from '../projects/service'
 import { resourceVault } from '../resource-vault/service'
+import { bucket } from '../bucket-list/service'
 
 export function Inbox() {
   const items = useLiveQuery(() => captures.listInbox())
@@ -117,6 +118,7 @@ function ItemEditor({ item, onTrash }: { item: CaptureItem; onTrash: () => void 
         <button className={button} disabled={action.busy} onClick={() => void action.run(() => captures.itemToNote(id))}>Convert to note</button>
         <button className={button} disabled={action.busy} onClick={() => setConvert(true)}>Convert to task</button>
         {data.type === 'Idea' && <button className={button} disabled={action.busy} onClick={() => void action.run(() => projects.convertInbox(id))}>Convert to project</button>}
+        <button className={button} disabled={action.busy} onClick={() => void action.run(() => bucket.convertInbox(id))}>Convert to Bucket List goal</button>
         {data.type === 'Link' && <button className={button} disabled={action.busy} onClick={() => void action.run(() => resourceVault.convertInbox(id))}>Save to Resource Vault</button>}
       </div>}
     </>}

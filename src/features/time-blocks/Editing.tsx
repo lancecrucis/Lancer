@@ -71,7 +71,7 @@ export function CategoryOptions({ categories, selected }: { categories: Category
 
 export function BlockForm({ block, draft, categories, links, close, save, trash, duplicate, busy, error }: {
   block?: Block; draft: Draft; categories: Category[]; close: () => void; busy: boolean; error: string
-  links: { task?: string; node?: string; learning?: string; workout?: string; opportunity?: { title: string; module: string }; project?: string }
+  links: { task?: string; node?: string; learning?: string; workout?: string; opportunity?: { title: string; module: string }; project?: string; media?: { title: string; module: 'watchlist' | 'reading-shelf' } }
   save: (draft: Draft, rule: Rule | null, scope: Scope) => void
   trash: () => void; duplicate: (day: string) => void
 }) {
@@ -97,7 +97,8 @@ export function BlockForm({ block, draft, categories, links, close, save, trash,
       setFormError('')
       try {
         const start = value('start') === localInput(initial.start) ? initial.start : readInput(value('start'))
-        const end = value('end') === localInput(initial.end) ? initial.end : readInput(value('end'))
+        const end = initial.mediaId ? start + Number(value('duration')) * 60_000 :
+          value('end') === localInput(initial.end) ? initial.end : readInput(value('end'))
         save({ ...initial, title: value('title'), description: value('description'), start, end,
           categoryId: value('category'), color: override ? value('color') : '', status: value('status') as Status },
         canSetRule && repeat ? {
@@ -109,7 +110,8 @@ export function BlockForm({ block, draft, categories, links, close, save, trash,
       <Field label="Activity title"><input className={input} name="title" defaultValue={initial.title} autoFocus required /></Field>
       <div className="grid gap-2 sm:grid-cols-2">
         <Field label="Start"><input className={input} name="start" type="datetime-local" defaultValue={localInput(initial.start)} required /></Field>
-        <Field label="End"><input className={input} name="end" type="datetime-local" defaultValue={localInput(initial.end)} required /></Field>
+        {initial.mediaId ? <Field label="Planned duration (minutes)"><input className={input} name="duration" type="number" min="1" step="1" defaultValue={Math.round((initial.end - initial.start) / 60_000)} required /></Field> :
+          <Field label="End"><input className={input} name="end" type="datetime-local" defaultValue={localInput(initial.end)} required /></Field>}
         <Field label="Category"><select className={input} name="category" defaultValue={initial.categoryId}>
           <CategoryOptions categories={categories} selected={initial.categoryId} />
         </select></Field>
@@ -158,6 +160,8 @@ export function BlockForm({ block, draft, categories, links, close, save, trash,
         <p className="text-sm text-neutral-600">Linked opportunity is unavailable.</p>)}
       {initial.projectId && (links.project ? <Link to={itemPath('project-and-idea-incubator', initial.projectId)} className="block text-sm underline">Open project: {links.project}</Link> :
         <p className="text-sm text-neutral-600">Linked project is unavailable.</p>)}
+      {initial.mediaId && (links.media ? <Link to={pathFor(links.media.module) + '?item=' + encodeURIComponent(initial.mediaId)} className="block text-sm underline">Open title: {links.media.title}</Link> :
+        <p className="text-sm text-neutral-600">Linked title is unavailable.</p>)}
       <Feedback error={formError || error} />
       <button className={button} disabled={busy}>Save time block</button>
     </form>

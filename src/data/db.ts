@@ -25,7 +25,7 @@ export interface Metadata {
   value: string
 }
 
-export const schemaVersion = 14
+export const schemaVersion = 16
 export function createDatabase(name: string) {
   const database = new Dexie(name) as Dexie & {
     records: EntityTable<RecordEntry, 'id'>
@@ -75,6 +75,12 @@ export function createDatabase(name: string) {
   })
   database.version(14).stores({
     records: 'id, moduleId, data.parentId, data.predecessorId, [moduleId+data.kind], data.roadmapId, [moduleId+data.sourceKey], [moduleId+data.kind+data.start], data.origin.lineage, data.folderId, [moduleId+data.roadmapId], [moduleId+data.order], [moduleId+data.kind+data.startedAt], [moduleId+data.status], [moduleId+data.sourceInboxId], [moduleId+data.workflowId], [moduleId+data.domain]',
+  })
+  database.version(15).stores({
+    records: 'id, moduleId, data.parentId, data.predecessorId, [moduleId+data.kind], data.roadmapId, [moduleId+data.sourceKey], [moduleId+data.kind+data.start], data.origin.lineage, data.folderId, [moduleId+data.roadmapId], [moduleId+data.order], [moduleId+data.kind+data.startedAt], [moduleId+data.status], [moduleId+data.sourceInboxId], [moduleId+data.workflowId], [moduleId+data.domain], [moduleId+data.kind+data.updatedAt]',
+  })
+  database.version(16).stores({
+    records: 'id, moduleId, data.parentId, data.predecessorId, [moduleId+data.kind], data.roadmapId, [moduleId+data.sourceKey], [moduleId+data.kind+data.start], data.origin.lineage, data.folderId, [moduleId+data.roadmapId], [moduleId+data.order], [moduleId+data.kind+data.startedAt], [moduleId+data.status], [moduleId+data.sourceInboxId], [moduleId+data.workflowId], [moduleId+data.domain], [moduleId+data.kind+data.updatedAt], [moduleId+data.kind+data.categoryId]',
   })
   return database
 }

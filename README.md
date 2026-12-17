@@ -1,6 +1,7 @@
 # Lancer
 
-Lancer is a local-first, single-user Personal Life OS. Phase 1 provides navigation, a module directory, and shared storage. Checklist, Quick Notes, Quick Capture, Inbox, and Roadmaps are implemented. Other feature workflows will be built separately.
+Lancer is a local-first, single-user Personal Life OS with a dashboard, module navigation, and shared browser storage. See the feature status below for implemented and deferred modules.
+The Dashboard now summarizes saved tasks, time blocks, deadlines, learning, projects, roadmaps, goals, and recent records. Its charts show checklist completions, planned time, and completed workouts. Subscription figures are omitted until Subscription Tracker exists.
 
 ## Setup
 
@@ -22,7 +23,23 @@ Run `npm run build` to type-check and build for production. To preview the produ
 
 Data lives in the current browser profile and origin. Browser storage persistence is requested where available. Keep backups outside the browser profile.
 
+## Deploy on Vercel
+
+Use Node.js 20.19.x or 22.12 or later. In this project root, run `npm ci`, `npm run build`, and `npm run preview`. The build writes static files to `dist`. In Vercel, select the Vite preset, keep this project root as the root directory, set the build command to `npm run build`, and set the output directory to `dist`. Use a compatible Node.js version in Vercel. The `vercel.json` rewrite serves `index.html` for direct visits to nested routes.
+
+Before switching from localhost, open Backup and Restore on the exact localhost address where your records live and download a full backup. On the stable production domain, open Backup and Restore, choose that file, review the record and attachment counts, and import it into the empty production database. Check a few records and attachments there before daily use. Reimporting overlapping IDs is blocked. Existing databases upgrade in place when the app opens with a newer Dexie schema. Save regular backups outside the browser profile, especially before changing domains or browsers.
+
+IndexedDB belongs to one browser profile and website origin. Localhost and production, separate devices, and different Vercel preview URLs have separate databases; they do not sync. Clearing site data can erase records. Large attachments may reach a browser storage quota. Persistent storage requests can reduce automatic eviction but do not replace backups. A public deployment exposes the app interface; personal records remain in that browser unless you export them or use a feature that explicitly requests remote metadata. Calendar, full Global Search, Subscription Tracker, and external integrations remain deferred.
+
 See [architecture](ARCHITECTURE.md), [feature status](FEATURES.md), and [development](DEVELOPMENT.md).
+
+## Watchlist and Reading Shelf
+
+Add a title, then edit its details, status, progress, genres, mood tags, rating, notes, and source links. Upload or paste a cover in the title editor; additional files can be attached after saving. Covers and files stay in local IndexedDB and in full backups. Use grid or list view, search and filters, or Pick for Me to choose equally among matching titles. The picker starts with planned and current titles, excludes Trash and Dropped titles, and can include completed or other statuses on request. It can filter by available time when a movie runtime, episode duration, or estimated reading session is known. Schedule session opens a linked Time Block Maker form; saving or completing a block does not change title progress. Trash can restore titles and attachments. All features work offline.
+
+## Bucket List
+
+Use the quick goal field to save a title immediately. Open a goal to add a category, optional target date, year or age, priority, budget estimate, milestones, cover, motivation, notes, links, and related records. Add categories manually from Manage categories. Milestone completion and manual progress stay separate, and neither marks a goal achieved. Mark Achieved explicitly, add a reflection, or reopen the goal later. Quick Capture has a Goal type that goes to Inbox; any unprocessed Inbox item can be converted into a goal while keeping the original capture. Related Checklist tasks are created only when requested. Covers, attachments, goals, milestones, preferences, and relationships remain in local storage and full backups. Trash restores goals and categories.
 
 ## Jobs and events
 

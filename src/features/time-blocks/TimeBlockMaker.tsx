@@ -15,6 +15,7 @@ import { learningItems } from '../knowledge/model'
 import { workouts } from '../workouts/service'
 import { opportunities } from '../opportunities/service'
 import { projects } from '../projects/service'
+import { media } from '../media/service'
 import { roadmaps } from '../roadmaps/service'
 import { visibleGraph } from '../roadmaps/model'
 import { BlockForm, ConflictDialog, OptionsDialog, useScheduleEditor } from './Editing'
@@ -73,6 +74,7 @@ export function TimeBlockMaker() {
   const opportunityRequest = params.get('opportunity')
   const opportunityPurpose = params.get('purpose') ?? 'Preparation'
   const projectRequest = params.get('project')
+  const mediaRequest = params.get('media')
   const [localEditor, setEditor] = useState<{ draft: Draft; block?: Block }>()
   const [roadId, setRoadId] = useState('')
   const [message, setMessage] = useState('')
@@ -87,10 +89,13 @@ export function TimeBlockMaker() {
   const linkedOpportunity = useLiveQuery(async () => opportunityId ? await opportunities.read(opportunityId).catch(() => null) : null, [opportunityId])
   const projectId = localEditor?.draft.projectId ?? projectRequest
   const linkedProject = useLiveQuery(async () => projectId ? await projects.read(projectId).catch(() => null) : null, [projectId])
+  const mediaId = localEditor?.draft.mediaId ?? mediaRequest
+  const linkedMedia = useLiveQuery(async () => mediaId ? await media.read(mediaId).catch(() => null) : null, [mediaId])
   const requestedLearning = learningRequest && linkedLearning?.id === learningRequest ? linkedLearning : null
   const requestedWorkout = workoutRequest && linkedWorkout?.id === workoutRequest ? linkedWorkout : null
   const requestedOpportunity = opportunityRequest && linkedOpportunity?.id === opportunityRequest ? linkedOpportunity : null
   const requestedProject = projectRequest && linkedProject?.id === projectRequest ? linkedProject : null
+  const requestedMedia = mediaRequest && linkedMedia?.id === mediaRequest ? linkedMedia : null
   const editor = localEditor ?? (requestedLearning ? {
     block: undefined,
     draft: initialDraft(day, prefs, { ...emptyActivity, title: requestedLearning.title,
@@ -105,10 +110,13 @@ export function TimeBlockMaker() {
     requestedProject ? { block: undefined, draft: initialDraft(requestedProject.data.target || day, prefs,
       { ...emptyActivity, title: (params.get('purpose') ?? 'Development') + ': ' + requestedProject.title,
         description: requestedProject.data.description, projectId: requestedProject.id,
-        projectPurpose: params.get('purpose') ?? 'Development' }) } : undefined)
+        projectPurpose: params.get('purpose') ?? 'Development' }) } :
+    requestedMedia ? { block: undefined, draft: initialDraft(day, prefs,
+      { ...emptyActivity, title: (requestedMedia.moduleId === 'watchlist' ? 'Watch: ' : 'Read: ') + requestedMedia.title,
+        description: requestedMedia.data.description, mediaId: requestedMedia.id }) } : undefined)
   function closeEditor() {
     setEditor(undefined)
-    if (learningRequest || workoutRequest || opportunityRequest || projectRequest) setParams({}, { replace: true })
+    if (learningRequest || workoutRequest || opportunityRequest || projectRequest || mediaRequest) setParams({}, { replace: true })
   }
   const categories = useLiveQuery(() => scheduler.categories()) ?? noCategories
   const allTasks = useLiveQuery(() => checklist.listTasks()) ?? noTasks
@@ -328,14 +336,15 @@ export function TimeBlockMaker() {
     {workoutRequest && linkedWorkout === null && <p role="status">This routine is unavailable.</p>}
     {opportunityRequest && linkedOpportunity === null && <p role="status">This opportunity is unavailable.</p>}
     {projectRequest && linkedProject === null && <p role="status">This project is unavailable.</p>}
-    {editor && <BlockForm key={editor.block?.id ?? editor.draft.learningItemId ?? editor.draft.workoutRoutineId ?? editor.draft.opportunityId ?? editor.draft.projectId ?? editor.draft.start} {...editor} categories={categories}
+    {mediaRequest && linkedMedia === null && <p role="status">This title is unavailable.</p>}
+    {editor && <BlockForm key={editor.block?.id ?? editor.draft.learningItemId ?? editor.draft.workoutRoutineId ?? editor.draft.opportunityId ?? editor.draft.projectId ?? editor.draft.mediaId ?? editor.draft.start} {...editor} categories={categories}
       links={{ task: linkedTask?.title, node: currentLinkedNode?.title, learning: linkedLearning?.title, workout: linkedWorkout?.title,
         opportunity: linkedOpportunity ? { title: linkedOpportunity.title, module: linkedOpportunity.moduleId } : undefined,
-        project: linkedProject?.title }}
+        project: linkedProject?.title, media: linkedMedia ? { title: linkedMedia.title, module: linkedMedia.moduleId } : undefined }}
       busy={action.busy} error={action.error} close={closeEditor}
       save={(draft, rule, scope) => action.run(async approval => {
         await scheduler.saveBlock(draft, editor.block ?? null, rule, scope, display, approval)
-        if (learningRequest || workoutRequest || opportunityRequest || projectRequest) calendar.current?.getApi().gotoDate(new Date(draft.start))
+        if (learningRequest || workoutRequest || opportunityRequest || projectRequest || mediaRequest) calendar.current?.getApi().gotoDate(new Date(draft.start))
         closeEditor()
       })}
       duplicate={date => action.run(async approval => {

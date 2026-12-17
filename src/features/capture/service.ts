@@ -3,11 +3,11 @@ import { createLibrary } from '../../data/library'
 import { createChecklist } from '../checklist/service'
 import type { TaskFields } from '../checklist/model'
 
-export const captureTypes = ['Note', 'Task', 'Link', 'Idea', 'Reminder'] as const
+export const captureTypes = ['Note', 'Task', 'Link', 'Idea', 'Goal', 'Reminder'] as const
 export type CaptureType = typeof captureTypes[number]
 export type Organization = { category: string; tags: string[] }
 export type NoteFields = Organization & { title: string; content: string }
-type Destination = { module: 'quick-notes' | 'checklist' | 'project-and-idea-incubator' | 'resource-vault'; id: string }
+type Destination = { module: 'quick-notes' | 'checklist' | 'project-and-idea-incubator' | 'resource-vault' | 'bucket-list'; id: string }
 type NoteData = Omit<NoteFields, 'title'> & {
   kind: 'note'; customTitle: string; pinned: boolean; favorite: boolean; archived: boolean
   updatedAt: string; taskId: string | null; sourceId: string | null

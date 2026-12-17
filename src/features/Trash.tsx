@@ -7,11 +7,13 @@ import { errorMessage } from '../data/db'
 import { button, Modal } from '../app/ui'
 import { Trash2 } from 'lucide-react'
 import { moduleById } from '../app/registry'
+import { bucket } from './bucket-list/service'
 
 const ScheduleConflictDialog = lazy(() => import('./time-blocks/Editing').then(module => ({ default: module.ConflictDialog })))
 
 export function Trash() {
   const items = useLiveQuery(() => library.listTrash())
+  const goals = useLiveQuery(() => bucket.list())
   const [feedback, setFeedback] = useState<{ text: string; error: boolean }>()
   const [busy, setBusy] = useState(false)
 
@@ -50,7 +52,7 @@ export function Trash() {
     <>
       {feedback && <p role={feedback.error ? 'alert' : 'status'} className="mb-4">{feedback.text}</p>}
       {!items && <p role="status">Loading Trash…</p>}
-      {items && rows.length === 0 && <p>Trash is empty.</p>}
+      {items && rows.length === 0 && !goals?.some(goal => goal.data.milestones.some(milestone => milestone.deletedAt)) && <p>Trash is empty.</p>}
       <ul className="divide-y divide-neutral-200">
         {rows.map(row => {
           const blocked = row.file && parentInTrash.has(row.file.recordId)
@@ -73,6 +75,13 @@ export function Trash() {
           )
         })}
       </ul>
+      {goals?.some(goal => goal.data.milestones.some(milestone => milestone.deletedAt)) && <section className="mt-5 border-t border-neutral-200 pt-4">
+        <h2 className="font-semibold">Bucket List milestones</h2>
+        <ul className="divide-y divide-neutral-200">{goals.flatMap(goal => goal.data.milestones.filter(milestone => milestone.deletedAt).map(milestone => ({ goal, milestone }))).map(({ goal, milestone }) =>
+          <li key={milestone.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span>{milestone.title} · {goal.title}</span>
+            <button className={button} disabled={busy} onClick={() => { setBusy(true); void bucket.milestoneFlag(goal.id, milestone.id, 'restore')
+              .then(() => setFeedback({ text: 'Milestone restored.', error: false })).catch(error => setFeedback({ text: errorMessage(error), error: true })).finally(() => setBusy(false)) }}>Restore</button></li>)}</ul>
+      </section>}
       {overlap && <Suspense fallback={<p role="status">Loading conflict review…</p>}>
         <ScheduleConflictDialog warning={overlap.warning} busy={busy} error={feedback?.error ? feedback.text : ''}
           cancel={() => setOverlap(undefined)} accept={() => void restore('record', overlap.id, true, overlap.warning.approval)} />

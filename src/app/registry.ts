@@ -49,7 +49,6 @@ export const categories = [
       { id: 'jobs-tracker', name: "Jobs Tracker", description: "Organize job leads and applications." },
       { id: 'events-tracker', name: "Events Tracker", description: "Organize events you may attend." },
       { id: 'project-and-idea-incubator', name: "Project and Idea Incubator", description: "Collect ideas and shape them into projects." },
-      { id: 'certification-tracker', name: "Certification Tracker", description: "Track certifications and renewal dates." },
     ],
   },
   {
@@ -69,7 +68,6 @@ export const categories = [
       { id: 'subscription-tracker', name: "Subscription Tracker", description: "Track subscriptions and renewal dates." },
       { id: 'watchlist', name: "Watchlist", description: "Keep a list of things you want to watch." },
       { id: 'reading-shelf', name: "Reading Shelf", description: "Organize your reading list." },
-      { id: 'random-picker', name: "Random Picker", description: "Choose an item from a list at random." },
       { id: 'wishlist', name: "Wishlist", description: "Save things you may want to buy." },
       { id: 'expense-tracker', name: "Expense Tracker", description: "Record and review expenses." },
     ],

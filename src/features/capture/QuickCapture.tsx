@@ -35,7 +35,7 @@ export function QuickCapture({ onNavigate }: { onNavigate?: () => void }) {
           form.current?.requestSubmit()
         }
       }} /></Field>
-    <p className="text-xs text-neutral-700">Ctrl + Enter saves. Notes go to Quick Notes, tasks go to Checklist, and other captures go to Inbox.</p>
+    <p className="text-xs text-neutral-700">Ctrl + Enter saves. Notes go to Quick Notes, tasks go to Checklist, and other captures, including goals, go to Inbox for conversion.</p>
     <div className="flex flex-wrap gap-2">
       <button className={button} disabled={action.busy || !content.trim()}>{action.busy ? 'Saving…' : 'Save capture'}</button>
       {type === 'Link' && <button type="button" className={button} disabled={action.busy || !content.trim()} onClick={() => void action.run(async () => {

@@ -34,6 +34,9 @@ const OpportunityTracker = lazy(() => import('./features/opportunities/Opportuni
 const Incubator = lazy(() => import('./features/projects/Incubator').then(module => ({ default: module.Incubator })))
 const PromptLibrary = lazy(() => import('./features/prompt-library/PromptLibrary').then(module => ({ default: module.PromptLibrary })))
 const ResourceVault = lazy(() => import('./features/resource-vault/ResourceVault').then(module => ({ default: module.ResourceVault })))
+const MediaLibrary = lazy(() => import('./features/media/MediaLibrary').then(module => ({ default: module.MediaLibrary })))
+const BucketList = lazy(() => import('./features/bucket-list/BucketList').then(module => ({ default: module.BucketList })))
+const Dashboard = lazy(() => import('./features/dashboard/Dashboard').then(module => ({ default: module.Dashboard })))
 
 class PageBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
   state = { error: null }
@@ -152,6 +155,7 @@ function Shell() {
   })
 
   const pages: Record<string, ReactNode> = {
+    'dashboard': <Suspense fallback={<p role="status">Loading dashboard…</p>}><Dashboard /></Suspense>,
     'global-search': <Search navigate={go} />,
     'trash': <Trash />,
     'checklist': <Checklist />,
@@ -167,6 +171,9 @@ function Shell() {
     'project-and-idea-incubator': <Suspense fallback={<p role="status">Loading projects…</p>}><Incubator /></Suspense>,
     'prompt-library': <Suspense fallback={<p role="status">Loading library…</p>}><PromptLibrary /></Suspense>,
     'resource-vault': <Suspense fallback={<p role="status">Loading resources…</p>}><ResourceVault /></Suspense>,
+    'watchlist': <Suspense fallback={<p role="status">Loading watchlist…</p>}><MediaLibrary key="watchlist" moduleId="watchlist" /></Suspense>,
+    'reading-shelf': <Suspense fallback={<p role="status">Loading reading shelf…</p>}><MediaLibrary key="reading-shelf" moduleId="reading-shelf" /></Suspense>,
+    'bucket-list': <Suspense fallback={<p role="status">Loading goals…</p>}><BucketList /></Suspense>,
     'time-block-maker': <Suspense fallback={<p role="status">Loading calendar…</p>}><TimeBlockMaker /></Suspense>,
     'doom-scrolled': <Suspense fallback={<p role="status">Loading saved links…</p>}><LinkLibrary key="doom-scrolled" moduleId="doom-scrolled" /></Suspense>,
     'github-repos': <Suspense fallback={<p role="status">Loading saved links…</p>}><LinkLibrary key="github-repos" moduleId="github-repos" /></Suspense>,
@@ -211,7 +218,7 @@ function Shell() {
           if (!window.matchMedia('(min-width: 48rem)').matches) setSidebar(null)
         }} />
         <main className={writingNote ? "min-h-[calc(100dvh-4rem)] min-w-0 flex-1 bg-neutral-100 px-3 py-5 sm:px-8" : "min-w-0 flex-1 px-5 py-8 sm:px-10"}>
-          <div className={['roadmaps', 'doom-scrolled', 'github-repos', 'time-block-maker', 'learning-tracker', 'cheat-sheet-maker', 'formula-saver', 'skill-inventory', 'hobby-inventory', 'workout-tracker', 'jobs-tracker', 'events-tracker', 'project-and-idea-incubator', 'prompt-library', 'resource-vault'].includes(current?.id ?? '') ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
+          <div className={['dashboard', 'roadmaps', 'doom-scrolled', 'github-repos', 'time-block-maker', 'learning-tracker', 'cheat-sheet-maker', 'formula-saver', 'skill-inventory', 'hobby-inventory', 'workout-tracker', 'jobs-tracker', 'events-tracker', 'project-and-idea-incubator', 'prompt-library', 'resource-vault', 'watchlist', 'reading-shelf', 'bucket-list'].includes(current?.id ?? '') ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
             <h1 className={writingNote ? "sr-only" : "break-words text-3xl font-semibold tracking-tight"}>{title}</h1>
             {current && !writingNote && <p className="mt-2 mb-6 text-neutral-700">{current.description}</p>}
             {storageError && <p className="my-4 border-l-2 border-neutral-500 pl-3" role="alert">Local database unavailable. {storageError}</p>}
@@ -247,15 +254,3 @@ function Shell() {
 export default function App() {
   return <BrowserRouter><Shell /></BrowserRouter>
 }
-
-
-
-
-
-
-
-
-
-
-
-
