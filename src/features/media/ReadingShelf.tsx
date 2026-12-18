@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSearchParams } from 'react-router'
 import { BookOpen, Plus, Search, Shuffle } from 'lucide-react'
@@ -25,7 +25,6 @@ export default function ReadingShelf() {
   const [covers, setCovers] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<string | 'new'>()
   const [openId, setOpenId] = useState<string | null>(null)
-  const editTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [picker, setPicker] = useState(false)
   const [section, setSection] = useState('all')
   const [search, setSearch] = useState('')
@@ -36,7 +35,6 @@ export default function ReadingShelf() {
     setCovers(next)
     return () => { Object.values(next).forEach(url => URL.revokeObjectURL(url)) }
   }, [attachments])
-  useEffect(() => () => { if (editTimer.current) clearTimeout(editTimer.current) }, [])
   const rows = entries ?? []
   const filtered = useMemo(() => rows.filter(row => {
     const query = search.trim().toLowerCase()
@@ -56,11 +54,6 @@ export default function ReadingShelf() {
   const chosen = rows.find(row => row.id === openId)
   const counts = { unread: rows.filter(row => displayStatus(row) === "Haven't read").length,
     completed: rows.filter(row => displayStatus(row) === 'Completed').length, dropped: rows.filter(row => displayStatus(row) === 'Dropped').length }
-  function chooseBook(id: string | null) {
-    if (editTimer.current) clearTimeout(editTimer.current)
-    setOpenId(id)
-    if (id) editTimer.current = setTimeout(() => { setEditing(id); editTimer.current = null }, 800)
-  }
   return <div className="space-y-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-neutral-600">{rows.length} books · {counts.unread} haven't read · {counts.completed} completed · {counts.dropped} dropped</p>
@@ -70,7 +63,7 @@ export default function ReadingShelf() {
       <select className={input + ' w-full sm:w-44'} aria-label="Sort books" value={sort} onChange={event => setSort(event.target.value)}><option value="manual">Shelf order</option><option value="recent">Recently added</option><option value="alphabetical">Alphabetical</option></select></div>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Reading status">{[['all', 'All'], ["Haven't read", "Haven't read"], ['Completed', 'Completed'], ['Dropped', 'Dropped']].map(([value, label]) => <button key={value} type="button" aria-pressed={section === value} className={'inline-flex min-h-10 items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ' + (section === value ? 'border-neutral-950 bg-neutral-950 text-white hover:bg-neutral-800' : 'border-neutral-200 bg-white text-neutral-950 hover:bg-neutral-100')} onClick={() => { setSection(value); setOpenId(null) }}>{label}</button>)}</div>
     {!entries ? <p role="status" className="text-sm">Loading books…</p> : filtered.length ? <section aria-label="Bookshelf" className="overflow-hidden rounded-2xl border border-neutral-200 bg-[#f5f5f3] px-3 py-5 text-neutral-950 shadow-sm sm:px-6">
-      <Bookshelf books={books} value={openId} onValueChange={chooseBook} height={300} sound className="mx-auto max-w-6xl" />
+      <Bookshelf books={books} value={openId} onValueChange={setOpenId} height={300} sound className="mx-auto max-w-6xl" />
       <div className="mt-1 flex min-h-10 flex-wrap items-center justify-center gap-3 text-sm text-neutral-600">{chosen ? <><span>{chosen.title}{chosen.data.author && ` · ${chosen.data.author}`} · {displayStatus(chosen)}{chosen.data.rating !== null && ` · ${'★'.repeat(chosen.data.rating)}`}</span><button className={button} onClick={() => setEditing(chosen.id)}>Edit book</button></> : 'Click a book to pull it out.'}</div>
     </section> : <div className="flex min-h-52 flex-col items-center justify-center gap-2 rounded-2xl border border-neutral-200 bg-[#faf9f6] text-center"><BookOpen size={28} className="text-neutral-500" /><p className="font-medium">{rows.length ? 'No books match this view.' : 'Your shelf is empty.'}</p><p className="text-sm text-neutral-500">{rows.length ? 'Try a different search or status.' : 'Add a book to start your shelf.'}</p></div>}
     <p className="text-center text-xs text-neutral-500">Select a book to see it open, then edit its details, mark it read, and rate it.</p>
