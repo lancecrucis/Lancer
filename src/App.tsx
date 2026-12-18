@@ -1,14 +1,14 @@
 import { Component, lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { Menu, Search as SearchIcon, Settings as SettingsIcon, Trash2, Zap } from 'lucide-react'
+import { LogIn, Menu, Search as SearchIcon, Settings as SettingsIcon, Trash2, UserRound, Zap } from 'lucide-react'
 import { categories, modules, pathFor } from './app/registry'
 import { RadialFeatures, RadialWheel, useRadial } from './app/Radial'
 import { useShortcuts } from './app/shortcuts'
 import { button, primaryButton, Modal } from './app/ui'
 import { errorMessage, initializeStorage } from './data/db'
-import { startSync } from './data/sync'
+import { startSync, supabase } from './data/sync'
 import { Search } from './features/Search'
-import { Backup, Settings } from './features/Storage'
+import { Backup, Settings, SyncAccount } from './features/Storage'
 import { Trash } from './features/Trash'
 import { Checklist } from './features/checklist/Checklist'
 import { Roadmaps } from './features/roadmaps/Roadmaps'
@@ -100,6 +100,8 @@ function Shell() {
   const [sidebar, setSidebar] = useState<boolean | null>(null)
   const [search, setSearch] = useState(false)
   const [captureOpen, setCaptureOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [signedIn, setSignedIn] = useState(false)
   const shortcut = captureShortcut(useLiveQuery(() => db.metadata.get(captureShortcutKey))?.value)
   const [storageError, setStorageError] = useState('')
   const radial = useRadial()
@@ -120,6 +122,16 @@ function Shell() {
       window.removeEventListener('beforeunload', guardUnsavedNotes)
       stopSync()
     }
+  }, [])
+  useEffect(() => {
+    if (!supabase) return
+    let active = true
+    const client = supabase
+    void client.auth.getUser().then(({ data }) => { if (active) setSignedIn(Boolean(data.user)) })
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      if (active) setSignedIn(Boolean(session?.user))
+    })
+    return () => { active = false; subscription.unsubscribe() }
   }, [])
   useEffect(() => { document.title = title + ' | Lancer' }, [title])
   useEffect(() => {
@@ -223,6 +235,9 @@ function Shell() {
         <Link to={pathFor('dashboard')} onClick={() => setBackground(null)} className="hidden font-bold tracking-tight text-neutral-900 sm:inline">Lancer</Link>
         <span className="min-w-0 flex-1 truncate text-sm font-medium sm:border-l sm:border-neutral-300 sm:pl-4">{title}</span>
         <nav className="flex gap-1 sm:gap-2" aria-label="Global actions">
+          <button className={button} onClick={() => setAccountOpen(true)} aria-label={signedIn ? 'Account' : 'Log in'} title={signedIn ? 'Account' : 'Log in'}>
+            {signedIn ? <UserRound size={16} /> : <LogIn size={16} />}<span>{signedIn ? 'Account' : 'Log in'}</span>
+          </button>
           <button className={button} onClick={openSearch} aria-label="Global Search" title="Global Search (Ctrl + K)">
             <SearchIcon size={16} /><span className="hidden lg:inline">Search</span>
           </button>
@@ -270,6 +285,9 @@ function Shell() {
       </div>
       {captureOpen && <Modal title="Quick Capture" close={() => setCaptureOpen(false)}>
         <QuickCapture onNavigate={() => setCaptureOpen(false)} />
+      </Modal>}
+      {accountOpen && <Modal title={signedIn ? 'Account' : 'Log in'} close={() => setAccountOpen(false)}>
+        <SyncAccount />
       </Modal>}
       {search && <Modal title="Global Search" close={() => setSearch(false)}>
         <Search close={() => setSearch(false)} navigate={go} />

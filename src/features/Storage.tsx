@@ -13,7 +13,7 @@ import { Link } from 'react-router'
 
 const formatSize = (size: number) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(size / (1024 ** 2)) + ' MiB'
 
-function SyncAccount() {
+export function SyncAccount() {
   const [email, setEmail] = useState('')
   const [signedIn, setSignedIn] = useState<string | null>(null)
   const [status, setStatus] = useState<SyncStatus>({ state: supabase ? 'signed-out' : 'unconfigured', detail: '' })
@@ -34,7 +34,7 @@ function SyncAccount() {
     event.preventDefault()
     if (!supabase || !email.trim()) return
     setBusy(true); setMessage('')
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + '/settings' } })
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + '/settings', shouldCreateUser: false } })
     setMessage(error ? error.message : 'Check your email for the sign-in link, then open it on this device.')
     setBusy(false)
   }
