@@ -8,15 +8,13 @@ import { shortcuts } from '../app/shortcuts'
 import { captureShortcut, captureShortcutKey, captureShortcuts } from '../app/captureShortcut'
 import { Feedback, Field, useAction } from './checklist/controls'
 import { input } from '../app/ui'
-import { subscribeSync, supabase, syncNow, type SyncStatus } from '../data/sync'
-import { Link } from 'react-router'
+import { supabase } from '../data/sync'
 
 const formatSize = (size: number) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(size / (1024 ** 2)) + ' MiB'
 
-export function SyncAccount() {
+export function AccountAccess() {
   const [email, setEmail] = useState('')
   const [signedIn, setSignedIn] = useState<string | null>(null)
-  const [status, setStatus] = useState<SyncStatus>({ state: supabase ? 'signed-out' : 'unconfigured', detail: '' })
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -27,29 +25,32 @@ export function SyncAccount() {
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
       if (active) setSignedIn(session?.user.email ?? null)
     })
-    const unsubscribe = subscribeSync(value => { if (active) setStatus(value) })
-    return () => { active = false; subscription.unsubscribe(); unsubscribe() }
+    return () => { active = false; subscription.unsubscribe() }
   }, [])
   async function sendLink(event: React.FormEvent) {
     event.preventDefault()
     if (!supabase || !email.trim()) return
     setBusy(true); setMessage('')
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + '/settings', shouldCreateUser: false } })
-    setMessage(error ? error.message : 'Check your email for the sign-in link, then open it on this device.')
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + '/dashboard', shouldCreateUser: false } })
+    setMessage(error ? error.message : 'Check your email for the login link, then open it on this device.')
     setBusy(false)
   }
-  return <section className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4">
-    <div><h2 className="font-semibold">Sync across devices</h2><p className="mt-1 text-sm text-neutral-600">Sign in with the same email on your computer and phone. Your records and attachments stay in this browser too.</p></div>
-    {!supabase ? <p role="status" className="text-sm">Cloud sync needs a Supabase project configured for this deployment.</p> : signedIn ? <div className="space-y-3 text-sm">
+  async function signOut() {
+    if (!supabase) return
+    setBusy(true); setMessage('')
+    const { error } = await supabase.auth.signOut()
+    if (error) setMessage(error.message)
+    setBusy(false)
+  }
+  return <section className="space-y-4">
+    {!supabase ? <p role="alert" className="text-sm">Login is unavailable on this deployment.</p> : signedIn ? <div className="space-y-4 text-sm">
       <p>Signed in as <strong>{signedIn}</strong></p>
-      <p role={status.state === 'error' ? 'alert' : 'status'}>{status.detail}</p>
-      <div className="flex flex-wrap gap-2"><button className={button} type="button" onClick={() => void syncNow()} disabled={status.state === 'syncing'}>Sync now</button><button className={button} type="button" onClick={() => void supabase?.auth.signOut()}>Sign out</button></div>
+      <button className={button} type="button" onClick={() => void signOut()} disabled={busy}>Sign out</button>
     </div> : <form className="flex flex-wrap items-end gap-2" onSubmit={event => void sendLink(event)}>
       <label className="min-w-52 flex-1 text-sm">Email<input className={'mt-1 ' + input} type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></label>
-      <button className={button} type="submit" disabled={busy}>Send sign-in link</button>
+      <button className={button} type="submit" disabled={busy}>Log in</button>
     </form>}
     {message && <p role="status" className="text-sm">{message}</p>}
-    <p className="text-xs text-neutral-600">Sync needs an internet connection. Keep a <Link className="underline" to="/backup-and-restore">downloaded backup</Link> for recovery.</p>
   </section>
 }
 
@@ -82,7 +83,6 @@ export function Settings() {
   const action = useAction()
   return (
     <div className="space-y-6">
-      <SyncAccount />
       <StorageUsage />
       <section>
         <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>

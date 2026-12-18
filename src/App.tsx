@@ -9,7 +9,7 @@ import { BrandMark } from './app/BrandMark'
 import { errorMessage, initializeStorage } from './data/db'
 import { startSync, supabase } from './data/sync'
 import { Search } from './features/Search'
-import { Backup, Settings, SyncAccount } from './features/Storage'
+import { AccountAccess, Backup, Settings } from './features/Storage'
 import { Trash } from './features/Trash'
 import { Checklist } from './features/checklist/Checklist'
 import { Roadmaps } from './features/roadmaps/Roadmaps'
@@ -280,7 +280,7 @@ function Shell() {
         <QuickCapture onNavigate={() => setCaptureOpen(false)} />
       </Modal>}
       {accountOpen && <Modal title={signedIn ? 'Account' : 'Log in'} close={() => setAccountOpen(false)}>
-        <SyncAccount />
+        <AccountAccess />
       </Modal>}
       {search && <Modal title="Global Search" close={() => setSearch(false)}>
         <Search close={() => setSearch(false)} navigate={go} />
