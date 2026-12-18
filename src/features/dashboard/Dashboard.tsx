@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { button, primaryButton } from '../../app/ui'
+import { button } from '../../app/ui'
 import { errorMessage } from '../../data/db'
 import { checklist } from '../checklist/service'
 import { dayRange, localDay } from '../time-blocks/model'
@@ -16,12 +16,11 @@ const actionLinks = [
   ['Add Learning Item', '/learning-tracker'], ['Capture Project Idea', '/quick-capture'],
   ['Add Event', '/events-tracker'], ['Add Bucket List Goal', '/bucket-list'],
 ]
-function Summary({ label, value, to, tone = 'plain' }: { label: string; value: string | number; to: string; tone?: 'plain' | 'sage' | 'blue' | 'clay' }) {
-  const surface = { plain: 'border-[#e0e7df] bg-white', sage: 'border-[#d7e6d5] bg-[#f0f7ee]', blue: 'border-[#dbe7ec] bg-[#f1f7f9]', clay: 'border-[#ebded4] bg-[#fbf5ef]' }[tone]
-  return <Link to={to} className={'block rounded-xl border p-4 transition-colors hover:border-[#8eb69a] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#397252] ' + surface}><span className="block text-2xl font-semibold tabular-nums text-[#24352a]">{value}</span><span className="text-sm text-[#516354]">{label}</span></Link>
+function Summary({ label, value, to }: { label: string; value: string | number; to: string }) {
+  return <Link to={to} className="block rounded-xl border border-neutral-200 bg-white p-3 shadow-sm hover:border-neutral-400 hover:bg-neutral-50"><span className="block text-2xl font-semibold">{value}</span><span className="text-sm text-neutral-600">{label}</span></Link>
 }
 function ChartPanel({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
-  return <section className="min-w-0 space-y-2 rounded-xl border border-[#e0e7df] bg-white p-4"><h3 className="font-semibold">{title}</h3>{children}{note && <p className="text-xs text-[#596c5e]">{note}</p>}</section>
+  return <section className="min-w-0 space-y-2 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"><h3 className="font-semibold">{title}</h3>{children}{note && <p className="text-xs text-neutral-600">{note}</p>}</section>
 }
 export function Dashboard() {
   const [day, setDay] = useState(localDay)
@@ -47,14 +46,14 @@ export function Dashboard() {
   const achieved = data.goals.filter(goal => goal.data.status === 'Achieved').length
   const focus = focusTasks(data)
   return <div className="space-y-7">
-    <p className="text-sm text-[#596c5e]">{new Date(day + 'T12:00:00').toLocaleDateString(undefined, { dateStyle: 'full' })} · All figures come from records saved in this browser.</p>
+    <p className="text-sm text-neutral-600">{new Date(day + 'T12:00:00').toLocaleDateString(undefined, { dateStyle: 'full' })} · All figures come from records saved in this browser.</p>
     <ContributionSkyline data={data.contributionDays} endDate={day} />
     <section className="space-y-3"><h2 className="text-xl font-semibold">Overview</h2>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Summary label="Pending today" value={data.pending.length} to="/checklist" tone="sage" />
-        <Summary label="Completed today" value={data.completed.length} to="/checklist" tone="sage" />
-        <Summary label="Overdue tasks" value={data.overdue.length} to="/checklist" tone="clay" />
-        <Summary label="Time blocks today" value={data.todayBlocks.length} to="/time-block-maker" tone="blue" />
+        <Summary label="Pending today" value={data.pending.length} to="/checklist" />
+        <Summary label="Completed today" value={data.completed.length} to="/checklist" />
+        <Summary label="Overdue tasks" value={data.overdue.length} to="/checklist" />
+        <Summary label="Time blocks today" value={data.todayBlocks.length} to="/time-block-maker" />
         <Summary label="Scheduled hours today" value={uniqueHours} to="/time-block-maker" />
         <Summary label="Currently learning" value={data.activeLearning.length} to="/learning-tracker" />
         <Summary label="Active projects" value={data.activeProjects.length} to="/project-and-idea-incubator" />
@@ -104,6 +103,6 @@ export function Dashboard() {
       <div><h3 className="font-medium">Bucket List</h3>{data.activeGoals.length ? data.activeGoals.slice(0, 5).map(row => <p key={row.id} className="py-1 text-sm"><Link className="underline" to={'/bucket-list?item=' + row.id}>{row.title}</Link>{row.data.progress !== null && ` · ${row.data.progress}% manual progress`}</p>) : <p className="text-sm text-neutral-600">No goals marked In Progress.</p>}</div>
     </div></section>
     <section className="space-y-3"><h2 className="text-xl font-semibold">Recent activity</h2>{data.recent.length ? <ul className="divide-y divide-neutral-200">{data.recent.map(row => <li key={row.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm"><Link className="break-words underline" to={row.path}>{row.title}</Link><span className="text-neutral-600">{row.module} · {new Date(row.at).toLocaleDateString()}</span></li>)}</ul> : <p className="text-sm text-neutral-600">No recent saved records in these modules.</p>}</section>
-    <section className="space-y-3"><h2 className="text-xl font-semibold">Quick actions</h2><div className="flex flex-wrap gap-2">{actionLinks.map(([label, path], index) => <Link key={label} to={path} className={index === 0 ? primaryButton : button}>{label}</Link>)}</div></section>
+    <section className="space-y-3"><h2 className="text-xl font-semibold">Quick actions</h2><div className="flex flex-wrap gap-2">{actionLinks.map(([label, path]) => <Link key={label} to={path} className={button}>{label}</Link>)}</div></section>
   </div>
 }

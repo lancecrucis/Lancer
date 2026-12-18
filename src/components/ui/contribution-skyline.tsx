@@ -107,7 +107,7 @@ export default function ContributionSkyline({ data, endDate }: { data: Contribut
         ctx.globalAlpha = 1 - morph / .4
         ctx.fillStyle = '#737373'
         ctx.font = '10px system-ui, sans-serif'
-        for (const cell of model.cells) if (cell.date.endsWith('-01') && (width >= 700 || Number(cell.date.slice(5, 7)) % (width < 420 ? 3 : 2) === 1)) {
+        for (const cell of model.cells) if (cell.date.endsWith('-01')) {
           const [x] = screen(cell.week + .08, 0)
           ctx.fillText(new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' }).format(keyTime(cell.date)), x, top - 8)
         }
@@ -157,7 +157,7 @@ export default function ContributionSkyline({ data, endDate }: { data: Contribut
       </div>
     </div>
     <div className="min-w-0 rounded-lg border border-neutral-200 bg-white px-3 py-4 sm:px-4">
-    <div ref={stage} className={(view === '2d' ? 'h-24 sm:h-40 lg:h-52' : 'h-40 sm:h-56 lg:h-72') + ' min-w-0 w-full overflow-hidden'}>
+    <div ref={stage} className={(view === '2d' ? 'h-52' : 'h-72') + ' min-w-0 w-full overflow-hidden'}>
       <canvas ref={canvas} tabIndex={0} role="img" aria-label={`Checklist activity for the past year, ${model.total} completed tasks`}
         className="block h-full w-full max-w-full touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
         onPointerMove={event => { if (drag.current && view === '3d') setOrbit(clamp((drag.current.orbit + (event.clientX - drag.current.x) / 420 + .6) / 1.2) * 1.2 - .6); else selectAt(event.clientX, event.clientY) }}
