@@ -9,11 +9,13 @@ import { captureShortcut, captureShortcutKey, captureShortcuts } from '../app/ca
 import { Feedback, Field, useAction } from './checklist/controls'
 import { input } from '../app/ui'
 import { supabase } from '../data/sync'
+import { BrandMark } from '../app/BrandMark'
 
 const formatSize = (size: number) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(size / (1024 ** 2)) + ' MiB'
 
 export function AccountAccess() {
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [signedIn, setSignedIn] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -27,12 +29,12 @@ export function AccountAccess() {
     })
     return () => { active = false; subscription.unsubscribe() }
   }, [])
-  async function sendLink(event: React.FormEvent) {
+  async function logIn(event: React.FormEvent) {
     event.preventDefault()
-    if (!supabase || !email.trim()) return
+    if (!supabase || !email.trim() || !password) return
     setBusy(true); setMessage('')
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin + '/dashboard', shouldCreateUser: false } })
-    setMessage(error ? error.message : 'Check your email for the login link, then open it on this device.')
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    setMessage(error ? error.message : '')
     setBusy(false)
   }
   async function signOut() {
@@ -42,13 +44,15 @@ export function AccountAccess() {
     if (error) setMessage(error.message)
     setBusy(false)
   }
-  return <section className="space-y-4">
+  return <section className="space-y-5">
+    <div className="flex items-center gap-3"><BrandMark className="size-9" /><div><h2 className="font-bold tracking-tight">Lancer</h2><p className="text-sm text-neutral-500">Life OS</p></div></div>
     {!supabase ? <p role="alert" className="text-sm">Login is unavailable on this deployment.</p> : signedIn ? <div className="space-y-4 text-sm">
       <p>Signed in as <strong>{signedIn}</strong></p>
       <button className={button} type="button" onClick={() => void signOut()} disabled={busy}>Sign out</button>
-    </div> : <form className="flex flex-wrap items-end gap-2" onSubmit={event => void sendLink(event)}>
-      <label className="min-w-52 flex-1 text-sm">Email<input className={'mt-1 ' + input} type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></label>
-      <button className={button} type="submit" disabled={busy}>Log in</button>
+    </div> : <form className="space-y-3" onSubmit={event => void logIn(event)}>
+      <label className="block text-sm">Email<input className={'mt-1 ' + input} type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} /></label>
+      <label className="block text-sm">Password<input className={'mt-1 ' + input} type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /></label>
+      <button className={button} type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
     </form>}
     {message && <p role="status" className="text-sm">{message}</p>}
   </section>
