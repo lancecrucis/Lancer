@@ -74,7 +74,7 @@ export default function ReadingShelf() {
       <div className="mt-1 flex min-h-10 flex-wrap items-center justify-center gap-3 text-sm text-neutral-600">{chosen ? <><span>{chosen.title}{chosen.data.author && ` · ${chosen.data.author}`} · {displayStatus(chosen)}{chosen.data.rating !== null && ` · ${'★'.repeat(chosen.data.rating)}`}</span><button className={button} onClick={() => setEditing(chosen.id)}>Edit book</button></> : 'Click a book to pull it out.'}</div>
     </section> : <div className="flex min-h-52 flex-col items-center justify-center gap-2 rounded-2xl border border-neutral-200 bg-[#faf9f6] text-center"><BookOpen size={28} className="text-neutral-500" /><p className="font-medium">{rows.length ? 'No books match this view.' : 'Your shelf is empty.'}</p><p className="text-sm text-neutral-500">{rows.length ? 'Try a different search or status.' : 'Add a book to start your shelf.'}</p></div>}
     <p className="text-center text-xs text-neutral-500">Select a book to see it open, then edit its details, mark it read, and rate it.</p>
-    {editId && (editId === 'new' || selected) && <Editor key={editId} moduleId="reading-shelf" row={selected} order={rows.length} close={closeEditor} />}
+    {editId && (editId === 'new' || selected) && <Editor key={editId} moduleId="reading-shelf" row={selected} order={rows.length} close={closeEditor} defaultSpineColor={selected ? cloth[rows.findIndex(row => row.id === selected.id) % cloth.length].color : cloth[rows.length % cloth.length].color} />}
     {picker && <Picker moduleId="reading-shelf" entries={rows} close={() => setPicker(false)} />}
   </div>
 }

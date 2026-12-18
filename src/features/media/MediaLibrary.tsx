@@ -33,14 +33,14 @@ function Cover({ entry, compact = false }: { entry: MediaEntry; compact?: boolea
   </div>
 }
 
-export function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: MediaEntry; order: number; close: () => void }) {
+export function Editor({ moduleId, row, order, close, defaultSpineColor }: { moduleId: MediaModule; row?: MediaEntry; order: number; close: () => void; defaultSpineColor?: string }) {
   const action = useAction()
   const data = row?.data ?? emptyData(moduleId, order)
   const [coverFile, setCoverFile] = useState<File>()
   const [savedId, setSavedId] = useState<string>()
   const [pasted, setPasted] = useState('')
   const [coverId, setCoverId] = useState(data.coverId)
-  const [spineColor, setSpineColor] = useState(data.spineColor || '#5b6248')
+  const [spineColor, setSpineColor] = useState(data.spineColor || defaultSpineColor || '#5b6248')
   const [type, setType] = useState(data.type)
   const [status, setStatus] = useState(displayStatus({ ...row, moduleId, data } as MediaEntry))
   const [unit, setUnit] = useState<ProgressUnit>(data.progressUnit)
