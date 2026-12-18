@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSearchParams } from 'react-router'
-import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Search, Shuffle, Star } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, Shuffle, Star } from 'lucide-react'
 import { button, input, Modal, primaryButton, TrashButton } from '../../app/ui'
 import { db, errorMessage } from '../../data/db'
 import { library } from '../../data/library'
@@ -19,8 +19,8 @@ const posterColors = [
 function Poster({ row, cover, index, selected, select, buttonRef }: { row: MediaEntry; cover?: string; index: number; selected: boolean; select: () => void; buttonRef: (element: HTMLButtonElement | null) => void }) {
   return <button type="button" onClick={select} aria-pressed={selected} aria-label={`Select ${row.title}`}
     ref={buttonRef}
-    className={'group relative flex shrink-0 flex-col text-left outline-none transition-all duration-300 focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950 ' + (selected ? 'z-10 w-44 sm:w-52 lg:w-56' : 'w-36 sm:w-44 lg:w-48')}>
-    <span className={'relative block aspect-[2/3] w-full overflow-hidden rounded-xl border bg-gradient-to-br transition-all duration-300 ' + posterColors[index % posterColors.length] + (selected ? ' border-white ring-4 ring-white shadow-[0_14px_30px_rgba(0,0,0,0.25)]' : ' border-neutral-200 shadow-sm group-hover:-translate-y-1 group-hover:shadow-lg')}>
+    className={'group relative flex w-40 shrink-0 snap-center flex-col text-left outline-none transition-transform duration-300 focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950 sm:w-48 ' + (selected ? 'z-10 scale-110' : 'scale-90 hover:scale-95')}>
+    <span className={'relative block aspect-[2/3] w-full overflow-hidden rounded-xl border bg-gradient-to-br transition-all duration-300 ' + posterColors[index % posterColors.length] + (selected ? ' border-white ring-4 ring-white shadow-[0_14px_30px_rgba(0,0,0,0.25)]' : ' border-neutral-200 shadow-sm')}>
       {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full flex-col justify-between p-4 text-white"><span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/65">Lancer collection</span><span className="break-words font-serif text-xl font-semibold leading-tight sm:text-2xl">{row.title}</span><span className="text-[10px] uppercase tracking-[0.18em] text-white/65">{row.data.type}</span></span>}
       {displayStatus(row) === 'Completed' && <span className="absolute right-2 top-2 rounded-full bg-white/95 p-1.5 text-neutral-950 shadow" title="Completed"><Check size={14} aria-hidden="true" /></span>}
     </span>
@@ -60,6 +60,11 @@ export default function Watchlist() {
   }).sort((a, b) => a.data.order - b.data.order || a.createdAt.localeCompare(b.createdAt)), [rows, search, section])
   const selected = filtered.find(row => row.id === selectedId) ?? filtered[0]
   useEffect(() => () => window.clearTimeout(spinTimer.current), [])
+  useEffect(() => {
+    if (!filtered.length || selectedId) return
+    const frame = window.requestAnimationFrame(() => selectPoster(filtered[Math.floor(filtered.length / 2)].id, 'auto'))
+    return () => window.cancelAnimationFrame(frame)
+  }, [filtered, selectedId])
   function selectPoster(id: string, behavior: ScrollBehavior = 'smooth') {
     setSelectedId(id)
     const frame = gallery.current
@@ -76,13 +81,17 @@ export default function Watchlist() {
     if (!candidates.length || spinning) return
     const winner = candidates[Math.floor(Math.random() * candidates.length)]
     setSpinning(true)
+    const start = filtered.findIndex(row => row.id === selected?.id)
+    const winnerIndex = filtered.findIndex(row => row.id === winner.id)
+    const base = Math.max(18, filtered.length * 2)
+    const steps = base + (winnerIndex - (start + base) % filtered.length + filtered.length) % filtered.length
     let step = 0
     function tick() {
-      if (step >= 22) { selectPoster(winner.id); setSpinning(false); return }
-      const row = filtered[(filtered.findIndex(item => item.id === selected?.id) + step + 1) % filtered.length]
-      selectPoster(row.id, 'instant')
       step += 1
-      spinTimer.current = window.setTimeout(tick, step < 15 ? 65 : 65 + (step - 14) * 32)
+      const row = filtered[(start + step) % filtered.length]
+      selectPoster(row.id, 'auto')
+      if (step === steps) { setSpinning(false); return }
+      spinTimer.current = window.setTimeout(tick, step < steps - 7 ? 55 : 55 + (step - (steps - 7)) * 38)
     }
     tick()
   }
@@ -101,9 +110,9 @@ export default function Watchlist() {
     <div className="flex flex-wrap gap-2 border-b border-neutral-200 pb-3" role="group" aria-label="Watch status">{[['all', 'All'], ...watchStatuses.map(status => [status, status])].map(([value, label]) => <button key={value} type="button" aria-pressed={section === value} onClick={() => setSection(value)} className={'min-h-10 rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ' + (section === value ? 'bg-neutral-100 text-neutral-950' : 'text-neutral-600 hover:bg-neutral-50')}>{label}</button>)}</div>
 
     {!entries ? <p role="status">Loading watchlist…</p> : filtered.length ? <>
-      <section aria-label="Poster gallery" className="py-3 sm:py-5">
-        <div className="mb-2 flex justify-end gap-2"><button className={button} onClick={() => move(-1)} disabled={spinning || filtered.length < 2} aria-label="Previous title"><ChevronLeft size={18} /></button><button className={button} onClick={() => move(1)} disabled={spinning || filtered.length < 2} aria-label="Next title"><ChevronRight size={18} /></button></div>
-        <div ref={gallery} className="flex min-h-72 items-center gap-0 overflow-x-auto px-2 pb-6 pt-3 sm:min-h-96 sm:px-5" aria-label="Select a title">
+      <section aria-label="Poster carousel" className="relative py-3 sm:py-5">
+        <div className="flex items-center justify-center gap-4"><button className={button} onClick={() => move(-1)} disabled={spinning || filtered.length < 2} aria-label="Previous title"><ChevronLeft size={18} /></button><span className="flex flex-col items-center text-neutral-950"><span className="text-[11px] font-semibold uppercase tracking-[0.18em]">Selected</span><ChevronDown size={25} fill="currentColor" aria-hidden="true" /></span><button className={button} onClick={() => move(1)} disabled={spinning || filtered.length < 2} aria-label="Next title"><ChevronRight size={18} /></button></div>
+        <div ref={gallery} className="flex min-h-72 snap-x snap-mandatory items-center gap-1 overflow-x-auto px-[calc(50%-5rem)] pb-8 pt-6 sm:min-h-96 sm:gap-3 sm:px-[calc(50%-6rem)]" aria-label="Select a title">
           {filtered.map((row, index) => <Poster key={row.id} row={row} cover={covers[row.data.coverId]} index={index} selected={selected?.id === row.id} select={() => { if (!spinning) selectPoster(row.id) }} buttonRef={element => { posterRefs.current[row.id] = element }} />)}
         </div>
       </section>
