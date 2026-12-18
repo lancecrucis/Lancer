@@ -36,6 +36,15 @@ export function AccountAccess() {
     setMessage(error ? error.message : '')
     setBusy(false)
   }
+  async function sendPasswordSetup() {
+    if (!supabase || !email.trim()) { setMessage('Enter your email first.'); return }
+    setBusy(true); setMessage('')
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin + '/reset-password',
+    })
+    setMessage(error ? error.message : 'Check your email for a secure password setup link.')
+    setBusy(false)
+  }
   async function signOut() {
     if (!supabase) return
     setBusy(true); setMessage('')
@@ -51,6 +60,7 @@ export function AccountAccess() {
       <label className="block text-sm">Email<input className={'mt-1 ' + input} type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} /></label>
       <label className="block text-sm">Password<input className={'mt-1 ' + input} type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /></label>
       <button className={button} type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+      <button className="block text-sm text-neutral-600 underline underline-offset-4 hover:text-neutral-950" type="button" disabled={busy} onClick={() => void sendPasswordSetup()}>Set or reset password</button>
     </form>}
     {message && <p role="status" className="text-sm">{message}</p>}
   </section>

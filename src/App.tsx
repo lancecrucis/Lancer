@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { Menu, Search as SearchIcon, Settings as SettingsIcon, UserRound } from 'lucide-react'
 import { categories, modules, pathFor } from './app/registry'
@@ -74,6 +74,22 @@ function Sidebar({ open, close }: { open: boolean | null; close: () => void }) {
   )
 }
 
+function PasswordResetPage() {
+  const [password, setPassword] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true)
+    const { error } = await supabase.auth.updateUser({ password })
+    setMessage(error ? error.message : 'Password set. You can now sign in.')
+    setBusy(false)
+    if (!error) window.setTimeout(() => { window.location.href = '/' }, 1200)
+  }
+  return <main className="grid min-h-dvh place-items-center bg-[#f5f5f7] px-4"><form onSubmit={event => void save(event)} className="w-full max-w-md space-y-4 rounded-3xl border border-neutral-200 bg-white p-8 shadow-sm"><div className="flex items-center gap-3"><BrandMark className="size-9"/><h1 className="text-xl"><strong>Lancer</strong> Life OS</h1></div><h2 className="text-lg font-semibold">Set your password</h2><label className="block text-sm">New password<input className={'mt-1 ' + input} type="password" minLength={8} autoComplete="new-password" required value={password} onChange={event => setPassword(event.target.value)} /></label><button className={button} disabled={busy}>{busy ? 'Saving…' : 'Set password'}</button>{message && <p role="status" className="text-sm">{message}</p>}</form></main>
+}
+
 function DraftFailures() {
   const noteChanges = useDrafts()
   const location = useLocation()
@@ -116,6 +132,7 @@ function Shell() {
   const writingNote = current?.id === 'quick-notes' && new URLSearchParams(mainLocation.search).has('note')
   const sidebarOpen = sidebar ?? (writingNote ? false : null)
   const title = current?.name ?? (location.pathname === '/' ? 'Dashboard' : 'Page not found')
+  if (location.pathname === '/reset-password') return <PasswordResetPage />
 
   useEffect(() => {
     void initializeStorage().catch(error => setStorageError(errorMessage(error)))
