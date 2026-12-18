@@ -39,10 +39,11 @@ function recentRecord(row: RecordEntry): Recent | null {
 export async function loadDashboard(today = localDay(), rolling = false) {
   const weekStart = rolling ? addDays(today, -6) : monday(today)
   const week = dayRange(weekStart, 7)
-  const [tasks, blocks, categories, learning, projectRows, roadRows, skillRows, jobs, events, sessions, goals, recentRows] = await Promise.all([
+  const [tasks, blocks, categories, learning, projectRows, roadRows, skillRows, jobs, events, sessions, goals, recentRows, allRecords] = await Promise.all([
     checklist.listTasks(), scheduler.range(week), scheduler.categories(), learningItems.list(), projects.list(), roadmaps.list(),
     skills.list(), opportunities.jobs(), opportunities.events(), workouts.sessions(), bucket.list(),
     db.records.where('moduleId').anyOf([...recentKinds.keys()]).filter(row => !row.deletedAt).toArray(),
+    db.records.toArray(),
   ])
   const roadmapGraphs = (await Promise.all(roadRows.filter(row => !row.data.archived).map(row => roadmaps.read(row.id))))
     .filter((graph): graph is RoadGraph => !!graph)
@@ -111,6 +112,7 @@ export async function loadDashboard(today = localDay(), rolling = false) {
     today, weekStart, tasks, pending, completed, overdue, highPriority, todayBlocks, todayAllocation: allocation(todayBlocks, todayRange, todayRange),
     activeLearning, activeProjects, activeRoadmaps, activeGoals, skillCount: skillRows.length, goals, deadlines,
     taskWeek, contributionDays, workoutWeek, allocationChart, recent, sessionCount: sessions.filter(row => !!row.data.finishedAt).length,
+    sessionRows: sessions, allRecords,
   }
 }
 export type DashboardData = Awaited<ReturnType<typeof loadDashboard>>
