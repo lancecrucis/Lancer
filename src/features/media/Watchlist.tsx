@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react'
 import { animate, useReducedMotion, type AnimationPlaybackControls } from 'motion/react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSearchParams } from 'react-router'
@@ -42,6 +42,7 @@ export default function Watchlist() {
   const [spinning, setSpinning] = useState(false)
   const reduceMotion = useReducedMotion()
   const spinTimer = useRef<number | undefined>(undefined)
+  const wheelTimer = useRef<number | undefined>(undefined)
   const scrollAnimation = useRef<AnimationPlaybackControls | null>(null)
   const drag = useRef<{ pointerId: number; startX: number; scrollLeft: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
@@ -64,7 +65,7 @@ export default function Watchlist() {
       (!query || [row.title, row.data.alternativeTitle].some(value => value.toLowerCase().includes(query)))
   }).sort((a, b) => a.data.order - b.data.order || a.createdAt.localeCompare(b.createdAt)), [rows, search, section])
   const selected = filtered.find(row => row.id === selectedId) ?? filtered[0]
-  useEffect(() => () => { window.clearTimeout(spinTimer.current); scrollAnimation.current?.stop() }, [])
+  useEffect(() => () => { window.clearTimeout(spinTimer.current); window.clearTimeout(wheelTimer.current); scrollAnimation.current?.stop() }, [])
   useEffect(() => {
     if (!filtered.length || selectedId) return
     const frame = window.requestAnimationFrame(() => selectPoster(filtered[Math.floor(filtered.length / 2)].id, 'auto'))
@@ -125,6 +126,23 @@ export default function Watchlist() {
     const nearest = centeredPoster(frame)
     if (nearest) selectPoster(nearest.id)
   }
+  function wheelGallery(event: ReactWheelEvent<HTMLDivElement>) {
+    if (spinning) return
+    const frame = event.currentTarget
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+    const target = Math.max(0, Math.min(frame.scrollWidth - frame.clientWidth, frame.scrollLeft + delta))
+    if (target === frame.scrollLeft) return
+    event.preventDefault()
+    scrollAnimation.current?.stop()
+    window.clearTimeout(wheelTimer.current)
+    frame.scrollLeft = target
+    const nearest = centeredPoster(frame)
+    if (nearest) setSelectedId(nearest.id)
+    wheelTimer.current = window.setTimeout(() => {
+      const final = centeredPoster(frame)
+      if (final) selectPoster(final.id)
+    }, 140)
+  }
   function move(direction: number) {
     if (!selected || spinning) return
     const next = filtered.findIndex(row => row.id === selected.id) + direction
@@ -175,7 +193,7 @@ export default function Watchlist() {
     {!entries ? <p role="status">Loading watchlist…</p> : filtered.length ? <>
       <section aria-label="Poster carousel" className="relative py-3 sm:py-5">
         <div className="flex items-center justify-center gap-4"><button className={button} onClick={() => move(-1)} disabled={spinning || !selected || filtered.indexOf(selected) === 0} aria-label="Previous title"><ChevronLeft size={18} /></button><span className="flex flex-col items-center text-neutral-950"><span className="text-[11px] font-semibold uppercase tracking-[0.18em]">Selected</span><ChevronDown size={25} fill="currentColor" aria-hidden="true" /></span><button className={button} onClick={() => move(1)} disabled={spinning || !selected || filtered.indexOf(selected) === filtered.length - 1} aria-label="Next title"><ChevronRight size={18} /></button></div>
-        <div ref={gallery} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClickCapture={event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false } }} className="flex min-h-72 cursor-grab touch-pan-y items-center gap-1 overflow-x-auto px-[calc(50%-5rem)] pb-8 pt-6 active:cursor-grabbing sm:min-h-96 sm:gap-3 sm:px-[calc(50%-6rem)]" aria-label="Drag or select a title">
+        <div ref={gallery} onWheel={wheelGallery} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClickCapture={event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false } }} className="flex min-h-72 cursor-grab touch-pan-y items-center gap-1 overflow-x-auto px-[calc(50%-5rem)] pb-8 pt-6 active:cursor-grabbing sm:min-h-96 sm:gap-3 sm:px-[calc(50%-6rem)]" aria-label="Drag, scroll, or select a title">
           {filtered.map((row, index) => <Poster key={row.id} row={row} cover={covers[row.data.coverId]} index={index} selected={selected?.id === row.id} select={() => { if (!spinning) selectPoster(row.id) }} buttonRef={element => { posterRefs.current[row.id] = element }} />)}
         </div>
       </section>
