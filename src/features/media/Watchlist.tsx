@@ -88,13 +88,15 @@ export default function Watchlist() {
     if (event.pointerType !== 'mouse' || event.button !== 0 || spinning) return
     scrollAnimation.current?.stop()
     drag.current = { pointerId: event.pointerId, startX: event.clientX, scrollLeft: event.currentTarget.scrollLeft, moved: false }
-    event.currentTarget.setPointerCapture(event.pointerId)
   }
   function moveDrag(event: ReactPointerEvent<HTMLDivElement>) {
     const gesture = drag.current
     if (!gesture || gesture.pointerId !== event.pointerId) return
     const distance = event.clientX - gesture.startX
-    if (Math.abs(distance) > 4) gesture.moved = true
+    if (Math.abs(distance) > 4 && !gesture.moved) {
+      gesture.moved = true
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
     if (gesture.moved) event.currentTarget.scrollLeft = gesture.scrollLeft - distance
   }
   function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
@@ -103,6 +105,7 @@ export default function Watchlist() {
     drag.current = null
     if (!gesture.moved) return
     suppressClick.current = true
+    window.setTimeout(() => { suppressClick.current = false }, 0)
     const frame = event.currentTarget
     const center = frame.getBoundingClientRect().left + frame.clientWidth / 2
     const nearest = filtered.reduce<MediaEntry | undefined>((best, row) => {
