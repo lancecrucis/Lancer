@@ -9,7 +9,6 @@ import { captureShortcut, captureShortcutKey, captureShortcuts } from '../app/ca
 import { Feedback, Field, useAction } from './checklist/controls'
 import { input } from '../app/ui'
 import { supabase } from '../data/sync'
-import { BrandMark } from '../app/BrandMark'
 
 const formatSize = (size: number) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(size / (1024 ** 2)) + ' MiB'
 
@@ -45,7 +44,6 @@ export function AccountAccess() {
     setBusy(false)
   }
   return <section className="space-y-5">
-    <div className="flex items-center gap-3"><BrandMark className="size-9" /><div><h2 className="font-bold tracking-tight">Lancer</h2><p className="text-sm text-neutral-500">Life OS</p></div></div>
     {!supabase ? <p role="alert" className="text-sm">Login is unavailable on this deployment.</p> : signedIn ? <div className="space-y-4 text-sm">
       <p>Signed in as <strong>{signedIn}</strong></p>
       <button className={button} type="button" onClick={() => void signOut()} disabled={busy}>Sign out</button>
