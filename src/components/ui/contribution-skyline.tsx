@@ -148,7 +148,7 @@ export default function ContributionSkyline({ data, endDate }: { data: Contribut
   }
   const chosen = selected === null ? null : model.cells[selected]
   const first = model.cells[0]?.date, last = model.cells.at(-1)?.date
-  return <section className="mx-auto min-w-0 w-full max-w-[980px] rounded-xl border border-neutral-200 bg-white p-4 sm:p-5" aria-label="Checklist contribution skyline">
+  return <section className="min-w-0 w-full rounded-xl border border-neutral-200 bg-white p-4 sm:p-5" aria-label="Checklist contribution skyline">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-[15px] font-normal text-neutral-900"><strong className="font-semibold tabular-nums">{model.total.toLocaleString()}</strong> checklist completions in the last year</h2>
       <div className="flex rounded-md border border-neutral-200 bg-white p-0.5" role="group" aria-label="Chart view">
@@ -157,7 +157,7 @@ export default function ContributionSkyline({ data, endDate }: { data: Contribut
       </div>
     </div>
     <div className="min-w-0 rounded-lg border border-neutral-200 bg-white px-3 py-4 sm:px-4">
-    <div ref={stage} className={(view === '2d' ? 'h-36' : 'h-56') + ' min-w-0 w-full overflow-hidden'}>
+    <div ref={stage} className={(view === '2d' ? 'h-52' : 'h-72') + ' min-w-0 w-full overflow-hidden'}>
       <canvas ref={canvas} tabIndex={0} role="img" aria-label={`Checklist activity for the past year, ${model.total} completed tasks`}
         className="block h-full w-full max-w-full touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
         onPointerMove={event => { if (drag.current && view === '3d') setOrbit(clamp((drag.current.orbit + (event.clientX - drag.current.x) / 420 + .6) / 1.2) * 1.2 - .6); else selectAt(event.clientX, event.clientY) }}
