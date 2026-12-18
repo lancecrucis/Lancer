@@ -47,7 +47,7 @@ export default function ReadingShelf() {
   const books: BookshelfBook[] = filtered.map(row => {
     const palette = cloth[rows.findIndex(entry => entry.id === row.id) % cloth.length]
     return { id: row.id, title: row.title, author: row.data.author || undefined,
-      color: palette.color, thickness: palette.thickness, coverImage: covers[row.data.coverId] }
+      color: row.data.spineColor || palette.color, thickness: palette.thickness, coverImage: covers[row.data.coverId] }
   })
   const requested = params.get('item')
   const editId = editing ?? (requested && rows.some(row => row.id === requested) ? requested : undefined)

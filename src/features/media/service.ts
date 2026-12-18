@@ -24,7 +24,7 @@ function validate(moduleId: MediaModule, title: string, data: MediaData) {
 }
 export function emptyData(moduleId: MediaModule, order: number): MediaData {
   return { kind: 'media-title', alternativeTitle: '', author: '', type: moduleId === 'watchlist' ? 'Movie' : 'Book',
-    description: '', coverId: '', releaseYear: null, genres: [], tags: [], moods: [], status: planned(moduleId),
+    description: '', coverId: '', spineColor: '', releaseYear: null, genres: [], tags: [], moods: [], status: planned(moduleId),
     runtimeMinutes: null, episodeMinutes: null, totalSeasons: null, currentSeason: null,
     progressUnit: moduleId === 'watchlist' ? 'episodes' : 'chapters', progress: 0, total: null, sessionMinutes: null,
     rating: null, sourceUrls: [], quotes: '', notes: '', favorite: false, startDate: '', completedDate: '',

@@ -40,6 +40,7 @@ export function Editor({ moduleId, row, order, close }: { moduleId: MediaModule;
   const [savedId, setSavedId] = useState<string>()
   const [pasted, setPasted] = useState('')
   const [coverId, setCoverId] = useState(data.coverId)
+  const [spineColor, setSpineColor] = useState(data.spineColor || '#5b6248')
   const [type, setType] = useState(data.type)
   const [status, setStatus] = useState(displayStatus({ ...row, moduleId, data } as MediaEntry))
   const [unit, setUnit] = useState<ProgressUnit>(data.progressUnit)
@@ -54,7 +55,7 @@ export function Editor({ moduleId, row, order, close }: { moduleId: MediaModule;
     const form = new FormData(event.currentTarget)
     const get = (key: string) => String(form.get(key) ?? '').trim()
     const next: MediaData = { ...data, alternativeTitle: get('alternativeTitle'), author: get('author'), type,
-      description: get('description'), coverId, releaseYear: nullable(get('releaseYear')),
+      description: get('description'), coverId, spineColor: moduleId === 'reading-shelf' ? spineColor : data.spineColor, releaseYear: nullable(get('releaseYear')),
       tags: comma(get('tags')), status,
       runtimeMinutes: nullable(get('runtimeMinutes')), episodeMinutes: nullable(get('episodeMinutes')),
       totalSeasons: nullable(get('totalSeasons')), currentSeason: nullable(get('currentSeason')),
@@ -80,6 +81,7 @@ export function Editor({ moduleId, row, order, close }: { moduleId: MediaModule;
           <Field label="Status"><select className={input} value={status} onChange={event => setStatus(event.target.value)}>{statuses(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
         </div>
         {moduleId === 'reading-shelf' && <label className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm"><input type="checkbox" checked={status === 'Completed'} onChange={event => setStatus(event.target.checked ? 'Completed' : "Haven't read")} />Already read</label>}
+        {moduleId === 'reading-shelf' && <Field label="Book color"><div className="flex items-center gap-3"><input className="h-10 w-14 cursor-pointer rounded-lg border border-neutral-300 bg-white p-1" type="color" value={spineColor} onChange={event => setSpineColor(event.target.value)} /><span className="text-sm text-neutral-600">{spineColor}</span></div></Field>}
         <Field label="Description"><textarea className={input} name="description" rows={2} defaultValue={data.description} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Tags, comma separated"><input className={input} name="tags" defaultValue={data.tags.join(', ')} /></Field>
