@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { Archive, BookOpen, BriefcaseBusiness, CalendarDays, CheckSquare, CircleHelp, Clapperboard, Code2, FileText, FolderKanban, Gauge, GitBranch, Goal, GraduationCap, Heart, Home, Inbox as InboxIcon, Layers, Lightbulb, Link as LinkIcon, Menu, NotebookPen, Search as SearchIcon, Settings as SettingsIcon, Sprout, UserRound, Dumbbell, Zap } from 'lucide-react'
+import { Menu, Search as SearchIcon, Settings as SettingsIcon, UserRound } from 'lucide-react'
 import { categories, modules, pathFor } from './app/registry'
 import { RadialFeatures, RadialWheel, useRadial } from './app/Radial'
 import { useShortcuts } from './app/shortcuts'
@@ -53,29 +53,18 @@ class PageBoundary extends Component<{ children: ReactNode }, { error: string | 
 }
 
 function Sidebar({ open, close }: { open: boolean | null; close: () => void }) {
-  const icons: Record<string, typeof Home> = {
-    dashboard: Home, 'quick-capture': Zap, 'global-search': SearchIcon, inbox: InboxIcon, calendar: CalendarDays,
-    checklist: CheckSquare, 'quick-notes': NotebookPen, roadmaps: FolderKanban, 'time-block-maker': CalendarDays,
-    'formula-saver': Gauge, 'cheat-sheet-maker': FileText, 'doom-scrolled': LinkIcon, 'learning-tracker': GraduationCap,
-    'workout-tracker': Dumbbell, 'skill-inventory': Sprout, 'hobby-inventory': Heart, 'bucket-list': Goal,
-    'jobs-tracker': BriefcaseBusiness, 'events-tracker': CalendarDays, 'project-and-idea-incubator': Lightbulb,
-    'github-repos': GitBranch, 'resource-vault': Archive, 'prompt-library': NotebookPen, 'code-snippet-vault': Code2,
-    'watchlist': Clapperboard, 'reading-shelf': BookOpen, 'subscription-tracker': Layers, trash: Archive,
-    settings: SettingsIcon, 'backup-and-restore': Archive, integrations: CircleHelp,
-  }
   return (
     <aside id="module-navigation" className={(open === null ? 'hidden md:block' : open ? 'block' : 'hidden') +
-      ' fixed top-16 bottom-0 left-0 z-20 w-60 max-w-[90vw] overflow-y-auto border-r border-neutral-200 bg-[#f5f5f7] px-3 py-5 md:sticky md:bottom-auto md:h-[calc(100dvh-4rem)] md:shrink-0'}>
-      <nav aria-label="Modules" className="space-y-5 pb-6">
+      ' fixed top-16 bottom-0 left-0 z-20 w-72 max-w-[90vw] overflow-y-auto border-r border-neutral-200 bg-[#f5f5f7] p-4 md:sticky md:bottom-auto md:h-[calc(100dvh-4rem)] md:shrink-0'}>
+      <nav aria-label="Modules" className="space-y-6">
         {categories.map(({ name, modules: entries, icon: Icon }) => (
-          <section key={name} aria-label={name} className="border-b border-neutral-200/80 pb-3 last:border-0">
-            <h2 className="mb-2 flex items-center gap-2 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-500"><Icon size={14} aria-hidden="true" />{name}</h2>
+          <section key={name} aria-label={name}>
+            <h2 className="mb-1 flex items-center gap-2 px-2 text-sm font-semibold text-neutral-600"><Icon size={16} aria-hidden="true" />{name}</h2>
             {entries.map(entry => (
               <NavLink key={entry.id} to={pathFor(entry.id)} onClick={close}
-                className={({ isActive }) => 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-neutral-700 transition-colors hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-neutral-950 ' +
-                  (isActive ? 'bg-[#e5e5e7] font-semibold text-neutral-950' : '')}>
-                {(() => { const ModuleIcon = icons[entry.id] ?? Icon; return <ModuleIcon size={17} strokeWidth={1.8} aria-hidden="true" /> })()}
-                <span>{entry.name}</span>
+                className={({ isActive }) => 'block rounded-lg px-2.5 py-2 text-sm text-neutral-800 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-neutral-950 ' +
+                  (isActive ? 'bg-white font-semibold ring-1 ring-neutral-200' : '')}>
+                {entry.name}
               </NavLink>
             ))}
           </section>
@@ -240,12 +229,12 @@ function Shell() {
   return (
     <div className="min-h-dvh bg-[#fafafa] text-neutral-950" onClickCapture={handleButtonLink}>
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur sm:gap-5 sm:px-6">
-        <button className={button + ' border-0 bg-transparent px-2 md:hidden'} aria-label="Toggle sidebar" aria-controls="module-navigation"
+        <button className={button + ' border-0 bg-transparent px-2'} aria-label="Toggle sidebar" aria-controls="module-navigation"
           aria-expanded={sidebarOpen ?? undefined}
           onClick={() => setSidebar(value => !(value ?? (!writingNote && window.matchMedia('(min-width: 48rem)').matches)))}>
           <Menu size={18} />
         </button>
-        <Link to={pathFor('dashboard')} onClick={() => setBackground(null)} className="flex shrink-0 items-center gap-2 font-semibold tracking-tight text-neutral-950" aria-label="Lancer Life OS dashboard"><BrandMark className="size-7" /><span className="whitespace-nowrap text-lg">Lancer Life OS</span></Link>
+        <Link to={pathFor('dashboard')} onClick={() => setBackground(null)} className="flex shrink-0 items-center gap-2 tracking-tight text-neutral-950" aria-label="Lancer Life OS dashboard"><BrandMark className="size-7" /><span className="whitespace-nowrap text-lg"><strong className="font-bold">Lancer</strong> <span className="font-normal">Life OS</span></span></Link>
         <span className="min-w-0 flex-1" />
         <nav className="flex items-center gap-1 sm:gap-3" aria-label="Global actions">
           <button className="grid size-10 place-items-center rounded-full text-neutral-800 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-neutral-950" onClick={() => setAccountOpen(true)} aria-label={signedIn ? 'Account' : 'Log in'} title={signedIn ? 'Account' : 'Log in'}>

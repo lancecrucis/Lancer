@@ -10,6 +10,7 @@ import { OpenTrashButton } from '../Trash'
 import { defaultPicker, displayStatus, duration, percent, pickOne, pickerMatches, planned, statuses, types,
   type MediaData, type MediaEntry, type MediaModule, type PickerFilters, type ProgressUnit } from './model'
 import { emptyData, media } from './service'
+import { FindCoverImage } from './FindCoverImage'
 
 const comma = (value: string) => value.split(',').map(part => part.trim()).filter(Boolean)
 const lines = (value: string) => value.split(/\r?\n/).map(part => part.trim()).filter(Boolean)
@@ -37,6 +38,7 @@ export function Editor({ moduleId, row, order, close, defaultSpineColor }: { mod
   const action = useAction()
   const data = row?.data ?? emptyData(moduleId, order)
   const [coverFile, setCoverFile] = useState<File>()
+  const [foundCoverUrl, setFoundCoverUrl] = useState('')
   const [savedId, setSavedId] = useState<string>()
   const [pasted, setPasted] = useState('')
   const [coverId, setCoverId] = useState(data.coverId)
@@ -66,7 +68,17 @@ export function Editor({ moduleId, row, order, close, defaultSpineColor }: { mod
     void action.run(async () => {
       const id = await media.save(moduleId, get('title'), next, row?.id ?? savedId)
       setSavedId(id)
-      if (coverFile) await media.cover(id, coverFile)
+      if (coverFile || foundCoverUrl) {
+        let image = coverFile
+        if (!image) {
+          const response = await fetch(foundCoverUrl)
+          if (!response.ok) throw new Error('Could not download the selected cover. Try another image or upload your own.')
+          const blob = await response.blob()
+          if (!blob.type.startsWith('image/')) throw new Error('The selected cover is not an image.')
+          image = new File([blob], `${get('title') || 'movie'}-cover.jpg`, { type: blob.type })
+        }
+        await media.cover(id, image)
+      }
       close()
     })
   }
@@ -111,7 +123,8 @@ export function Editor({ moduleId, row, order, close, defaultSpineColor }: { mod
         {moduleId === 'reading-shelf' && <Field label="Favorite quotes"><textarea className={input} name="quotes" rows={2} defaultValue={data.quotes} /></Field>}
         <Field label="Personal notes"><textarea className={input} name="notes" rows={2} defaultValue={data.notes} /></Field>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="favorite" defaultChecked={data.favorite} />Favorite</label>
-        <Field label="Upload or paste cover image"><input className={input} type="file" accept="image/*" onChange={event => setCoverFile(event.target.files?.[0])} /></Field>
+        {moduleId === 'watchlist' && type === 'Movie' && <FindCoverImage title={row?.title ?? ''} selectedUrl={foundCoverUrl} onSelect={url => { setFoundCoverUrl(url); setCoverFile(undefined) }} />}
+        <Field label="Upload or paste cover image"><input className={input} type="file" accept="image/*" onChange={event => { setCoverFile(event.target.files?.[0]); setFoundCoverUrl('') }} /></Field>
         {pasted && <p role="status" className="text-sm">{pasted}</p>}
         {row && <Field label="Existing cover"><select className={input} value={coverId} onChange={event => setCoverId(event.target.value)}>
           <option value="">No cover</option>{attached.filter(file => file.mime.startsWith('image/')).map(file => <option key={file.id} value={file.id}>{file.name}</option>)}
