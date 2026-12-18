@@ -14,7 +14,7 @@ export interface MediaData {
   type: string
   description: string
   coverId: string
-  spineColor?: string
+  spineColor: string
   releaseYear: number | null
   genres: string[]
   tags: string[]

@@ -55,7 +55,7 @@ export function Editor({ moduleId, row, order, close }: { moduleId: MediaModule;
     const form = new FormData(event.currentTarget)
     const get = (key: string) => String(form.get(key) ?? '').trim()
     const next: MediaData = { ...data, alternativeTitle: get('alternativeTitle'), author: get('author'), type,
-      description: get('description'), coverId, spineColor: moduleId === 'reading-shelf' ? spineColor : data.spineColor, releaseYear: nullable(get('releaseYear')),
+      description: get('description'), coverId, spineColor: moduleId === 'reading-shelf' ? spineColor : data.spineColor || '', releaseYear: nullable(get('releaseYear')),
       tags: comma(get('tags')), status,
       runtimeMinutes: nullable(get('runtimeMinutes')), episodeMinutes: nullable(get('episodeMinutes')),
       totalSeasons: nullable(get('totalSeasons')), currentSeason: nullable(get('currentSeason')),
