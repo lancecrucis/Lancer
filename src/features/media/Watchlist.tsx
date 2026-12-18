@@ -43,6 +43,7 @@ export default function Watchlist() {
   const reduceMotion = useReducedMotion()
   const spinTimer = useRef<number | undefined>(undefined)
   const wheelTimer = useRef<number | undefined>(undefined)
+  const wheelTarget = useRef<number | null>(null)
   const scrollAnimation = useRef<AnimationPlaybackControls | null>(null)
   const drag = useRef<{ pointerId: number; startX: number; scrollLeft: number; moved: boolean } | null>(null)
   const suppressClick = useRef(false)
@@ -72,6 +73,7 @@ export default function Watchlist() {
     return () => window.cancelAnimationFrame(frame)
   }, [filtered, selectedId])
   function selectPoster(id: string, behavior: ScrollBehavior = 'smooth') {
+    wheelTarget.current = null
     setSelectedId(id)
     const frame = gallery.current
     const poster = posterRefs.current[id]
@@ -99,6 +101,8 @@ export default function Watchlist() {
   function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse' || event.button !== 0 || spinning) return
     scrollAnimation.current?.stop()
+    window.clearTimeout(wheelTimer.current)
+    wheelTarget.current = null
     drag.current = { pointerId: event.pointerId, startX: event.clientX, scrollLeft: event.currentTarget.scrollLeft, moved: false }
   }
   function moveDrag(event: ReactPointerEvent<HTMLDivElement>) {
@@ -130,18 +134,28 @@ export default function Watchlist() {
     if (spinning) return
     const frame = event.currentTarget
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
-    const target = Math.max(0, Math.min(frame.scrollWidth - frame.clientWidth, frame.scrollLeft + delta))
-    if (target === frame.scrollLeft) return
+    const target = Math.max(0, Math.min(frame.scrollWidth - frame.clientWidth, (wheelTarget.current ?? frame.scrollLeft) + delta))
+    if (target === (wheelTarget.current ?? frame.scrollLeft)) return
     event.preventDefault()
     scrollAnimation.current?.stop()
     window.clearTimeout(wheelTimer.current)
-    frame.scrollLeft = target
-    const nearest = centeredPoster(frame)
-    if (nearest) setSelectedId(nearest.id)
+    wheelTarget.current = target
+    if (reduceMotion) {
+      frame.scrollLeft = target
+      const nearest = centeredPoster(frame)
+      if (nearest) setSelectedId(nearest.id)
+    } else scrollAnimation.current = animate(frame.scrollLeft, target, {
+      duration: 0.34, ease: [0.16, 1, 0.3, 1],
+      onUpdate: value => {
+        frame.scrollLeft = value
+        const nearest = centeredPoster(frame)
+        if (nearest) setSelectedId(nearest.id)
+      },
+    })
     wheelTimer.current = window.setTimeout(() => {
       const final = centeredPoster(frame)
       if (final) selectPoster(final.id)
-    }, 140)
+    }, 360)
   }
   function move(direction: number) {
     if (!selected || spinning) return
