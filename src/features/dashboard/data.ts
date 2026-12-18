@@ -93,6 +93,13 @@ export async function loadDashboard(today = localDay(), rolling = false) {
     const day = new Date(key + 'T12:00:00')
     return { day: key, label: day.toLocaleDateString(undefined, { weekday: 'short' }), count: tasks.filter(task => task.data.completedAt && dateKey(task.data.completedAt) === key).length }
   })
+  const contributionCounts = new Map<string, number>()
+  for (const task of tasks) if (task.data.completedAt) {
+    const completedDay = dateKey(task.data.completedAt)
+    if (completedDay && dayDifference(completedDay, today) >= 0 && dayDifference(completedDay, today) < 365)
+      contributionCounts.set(completedDay, (contributionCounts.get(completedDay) ?? 0) + 1)
+  }
+  const contributionDays = [...contributionCounts].map(([date, count]) => ({ date, count }))
   const workoutWeek = taskWeek.map(day => ({ ...day, count: sessions.filter(row => row.data.finishedAt && dateKey(row.data.finishedAt) === day.day).length }))
   const weekAllocation = allocation(blocks, week, week)
   const allocationChart = [...weekAllocation.categories].map(([id, minutes]) => ({
@@ -103,7 +110,7 @@ export async function loadDashboard(today = localDay(), rolling = false) {
   return {
     today, weekStart, tasks, pending, completed, overdue, highPriority, todayBlocks, todayAllocation: allocation(todayBlocks, todayRange, todayRange),
     activeLearning, activeProjects, activeRoadmaps, activeGoals, skillCount: skillRows.length, goals, deadlines,
-    taskWeek, workoutWeek, allocationChart, recent, sessionCount: sessions.filter(row => !!row.data.finishedAt).length,
+    taskWeek, contributionDays, workoutWeek, allocationChart, recent, sessionCount: sessions.filter(row => !!row.data.finishedAt).length,
   }
 }
 export type DashboardData = Awaited<ReturnType<typeof loadDashboard>>

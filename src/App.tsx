@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { Menu, Search as SearchIcon, Settings as SettingsIcon, Trash2, Zap } from 'lucide-react'
 import { categories, modules, pathFor } from './app/registry'
@@ -52,15 +52,15 @@ class PageBoundary extends Component<{ children: ReactNode }, { error: string | 
 function Sidebar({ open, close }: { open: boolean | null; close: () => void }) {
   return (
     <aside id="module-navigation" className={(open === null ? 'hidden md:block' : open ? 'block' : 'hidden') +
-      ' fixed top-16 bottom-0 left-0 z-20 w-72 max-w-[90vw] overflow-y-auto border-r border-neutral-200 bg-white p-4 md:sticky md:bottom-auto md:h-[calc(100dvh-4rem)] md:shrink-0'}>
+      ' fixed top-16 bottom-0 left-0 z-20 w-72 max-w-[90vw] overflow-y-auto border-r border-emerald-900/10 bg-[#eaf3ed] p-4 md:sticky md:bottom-auto md:h-[calc(100dvh-4rem)] md:shrink-0'}>
       <nav aria-label="Modules" className="space-y-5">
         {categories.map(({ name, modules: entries, icon: Icon }) => (
           <section key={name} aria-label={name}>
-            <h2 className="mb-1 flex items-center gap-2 px-2 text-sm font-semibold"><Icon size={16} aria-hidden="true" />{name}</h2>
+            <h2 className="mb-1 flex items-center gap-2 px-2 text-sm font-semibold text-emerald-950"><Icon size={16} aria-hidden="true" />{name}</h2>
             {entries.map(entry => (
               <NavLink key={entry.id} to={pathFor(entry.id)} onClick={close}
-                className={({ isActive }) => 'block rounded px-2 py-1.5 text-sm hover:bg-neutral-100 ' +
-                  (isActive ? 'bg-neutral-200 font-semibold' : '')}>
+                className={({ isActive }) => 'block rounded-lg px-2 py-1.5 text-sm text-emerald-950 hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-emerald-700 ' +
+                  (isActive ? 'bg-white font-semibold shadow-sm' : '')}>
                 {entry.name}
               </NavLink>
             ))}
@@ -103,9 +103,11 @@ function Shell() {
   const [storageError, setStorageError] = useState('')
   const radial = useRadial()
   const location = useLocation()
+  const [background, setBackground] = useState<typeof location | null>(null)
   const navigate = useNavigate()
-  const current = modules.find(module => module.path === location.pathname)
-  const writingNote = current?.id === 'quick-notes' && new URLSearchParams(location.search).has('note')
+  const mainLocation = background ?? location
+  const current = modules.find(module => module.path === mainLocation.pathname)
+  const writingNote = current?.id === 'quick-notes' && new URLSearchParams(mainLocation.search).has('note')
   const sidebarOpen = sidebar ?? (writingNote ? false : null)
   const title = current?.name ?? (location.pathname === '/' ? 'Dashboard' : 'Page not found')
 
@@ -117,10 +119,33 @@ function Shell() {
     }
   }, [])
   useEffect(() => { document.title = title + ' | Lancer' }, [title])
+  useEffect(() => {
+    if (background && location.pathname === background.pathname && location.search === background.search) setBackground(null)
+  }, [background, location.pathname, location.search])
+
+  function openPopup(path: string) {
+    if (!background) setBackground(location)
+    void navigate(path)
+  }
+  function closePopup() {
+    if (!background) return
+    void navigate(background.pathname + background.search, { replace: true })
+    setBackground(null)
+  }
+  function handleButtonLink(event: MouseEvent<HTMLDivElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const anchor = (event.target as Element).closest<HTMLAnchorElement>('a[href]')
+    if (!anchor || anchor.closest('#module-navigation') || !anchor.classList.contains('inline-flex') || anchor.target) return
+    const url = new URL(anchor.href, window.location.href)
+    if (url.origin !== window.location.origin || !modules.some(module => module.path === url.pathname)) return
+    event.preventDefault()
+    openPopup(url.pathname + url.search + url.hash)
+  }
 
   function go(path: string) {
     radial.cancel()
     setSearch(false)
+    setBackground(null)
     void navigate(path)
   }
   function openSearch() {
@@ -185,14 +210,14 @@ function Shell() {
   }
 
   return (
-    <div className="min-h-dvh bg-white text-black">
-      <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-neutral-200 bg-white px-3 sm:gap-4 sm:px-5">
+    <div className="min-h-dvh bg-[#f2f7f3] text-emerald-950" onClickCapture={handleButtonLink}>
+      <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-emerald-900/10 bg-[#f8fbf9] px-3 shadow-sm sm:gap-4 sm:px-5">
         <button className={button} aria-label="Toggle sidebar" aria-controls="module-navigation"
           aria-expanded={sidebarOpen ?? undefined}
           onClick={() => setSidebar(value => !(value ?? (!writingNote && window.matchMedia('(min-width: 48rem)').matches)))}>
           <Menu size={18} />
         </button>
-        <Link to={pathFor('dashboard')} className="hidden font-bold sm:inline">Lancer</Link>
+        <Link to={pathFor('dashboard')} onClick={() => setBackground(null)} className="hidden font-bold tracking-tight text-emerald-950 sm:inline">Lancer</Link>
         <span className="min-w-0 flex-1 truncate text-sm font-medium sm:border-l sm:border-neutral-300 sm:pl-4">{title}</span>
         <nav className="flex gap-1 sm:gap-2" aria-label="Global actions">
           <button className={button} onClick={openSearch} aria-label="Global Search" title="Global Search (Ctrl + K)">
@@ -215,6 +240,7 @@ function Shell() {
       <div className="flex">
         {sidebarOpen && <button aria-label="Close navigation" className="fixed inset-0 top-16 z-10 bg-black/20 md:hidden" onClick={() => setSidebar(false)} />}
         <Sidebar open={sidebarOpen} close={() => {
+          setBackground(null)
           if (!window.matchMedia('(min-width: 48rem)').matches) setSidebar(null)
         }} />
         <main className={writingNote ? "min-h-[calc(100dvh-4rem)] min-w-0 flex-1 bg-neutral-100 px-3 py-5 sm:px-8" : "min-w-0 flex-1 px-5 py-8 sm:px-10"}>
@@ -223,8 +249,8 @@ function Shell() {
             {current && !writingNote && <p className="mt-2 mb-6 text-neutral-700">{current.description}</p>}
             {storageError && <p className="my-4 border-l-2 border-neutral-500 pl-3" role="alert">Local database unavailable. {storageError}</p>}
             <DraftFailures />
-            <PageBoundary key={location.pathname}>
-              <Routes>
+            <PageBoundary key={mainLocation.pathname}>
+              <Routes location={mainLocation}>
                 <Route path="/" element={<Navigate to={pathFor('dashboard')} replace />} />
                 {modules.map(module => (
                   <Route key={module.id} path={module.path} element={pages[module.id] ??
@@ -244,6 +270,14 @@ function Shell() {
       </Modal>}
       {search && <Modal title="Global Search" close={() => setSearch(false)}>
         <Search close={() => setSearch(false)} navigate={go} />
+      </Modal>}
+      {background && <Modal title={modules.find(module => module.path === location.pathname)?.name ?? 'Workspace'} close={closePopup} workspace>
+        <PageBoundary key={'popup:' + location.pathname}>
+          <Routes location={location}>
+            {modules.map(module => <Route key={module.id} path={module.path} element={pages[module.id] ??
+              <p className="text-sm">This module is not implemented yet.</p>} />)}
+          </Routes>
+        </PageBoundary>
       </Modal>}
       {radial.wheel && <RadialWheel wheel={radial.wheel} />}
       {radial.category !== null && <RadialFeatures index={radial.category} close={radial.cancel} navigate={go} />}

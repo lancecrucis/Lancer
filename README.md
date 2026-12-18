@@ -1,7 +1,7 @@
 # Lancer
 
 Lancer is a local-first, single-user Personal Life OS with a dashboard, module navigation, and shared browser storage. See the feature status below for implemented and deferred modules.
-The Dashboard now summarizes saved tasks, time blocks, deadlines, learning, projects, roadmaps, goals, and recent records. Its charts show checklist completions, planned time, and completed workouts. Subscription figures are omitted until Subscription Tracker exists.
+The Dashboard now summarizes saved tasks, time blocks, deadlines, learning, projects, roadmaps, goals, and recent records. Its skyline shows a year of real Checklist completions as a heatmap or 3D view; the other charts show weekly completions, planned time, and completed workouts. Button-like links open a workspace window over the current page, while sidebar navigation stays direct. Subscription figures are omitted until Subscription Tracker exists.
 
 ## Setup
 
