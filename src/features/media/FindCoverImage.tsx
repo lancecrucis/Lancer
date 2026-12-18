@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Image } from 'lucide-react'
 import { button, input } from '../../app/ui'
 import { errorMessage } from '../../data/db'
@@ -12,8 +12,7 @@ export function FindCoverImage({ title, selectedUrl, onSelect }: { title: string
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function search(event: FormEvent) {
-    event.preventDefault()
+  async function search() {
     if (!query.trim()) return
     setBusy(true); setError(''); setSearched(false); setResults([])
     try {
@@ -29,7 +28,7 @@ export function FindCoverImage({ title, selectedUrl, onSelect }: { title: string
 
   return <section className="rounded-xl border border-neutral-200 bg-neutral-50 p-3" aria-label="Find cover image">
     <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Image size={17} />Find cover image</h3>
-    <form onSubmit={search} className="flex gap-2"><input className={input} value={query} onChange={event => setQuery(event.target.value)} aria-label="Search movie title for cover" placeholder="Search movie title" /><button type="submit" className={button} disabled={busy || !query.trim()}>{busy ? 'Searching…' : 'Search'}</button></form>
+    <div className="flex gap-2"><input className={input} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void search() } }} aria-label="Search movie title for cover" placeholder="Search movie title" /><button type="button" onClick={() => void search()} className={button} disabled={busy || !query.trim()}>{busy ? 'Searching…' : 'Search'}</button></div>
     {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     {searched && !results.length && <p className="mt-2 text-sm text-neutral-600">No cover images found. Try another title or upload your own.</p>}
     {results.length > 0 && <div className="mt-3 grid max-h-56 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4" aria-label="Movie cover results">{results.map(result => {
