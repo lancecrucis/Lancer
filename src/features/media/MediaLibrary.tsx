@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type ClipboardEvent, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { db, errorMessage } from '../../data/db'
 import { library } from '../../data/library'
 import { Feedback, Field, useAction } from '../checklist/controls'
 import { RecordFiles } from '../capture/Shared'
 import { OpenTrashButton } from '../Trash'
-import { active, defaultPicker, duration, percent, pickOne, pickerMatches, planned, statuses, types,
+import { defaultPicker, displayStatus, duration, percent, pickOne, pickerMatches, planned, statuses, types,
   type MediaData, type MediaEntry, type MediaModule, type PickerFilters, type ProgressUnit } from './model'
 import { emptyData, media } from './service'
 
@@ -42,6 +42,7 @@ function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: 
   const [coverId, setCoverId] = useState(data.coverId)
   const [type, setType] = useState(data.type)
   const [unit, setUnit] = useState<ProgressUnit>(data.progressUnit)
+  const [rating, setRating] = useState<number | null>(data.rating)
   const attached = useLiveQuery(() => row ? library.listAttachments(row.id) : Promise.resolve([]), [row?.id]) ?? []
   function paste(event: ClipboardEvent<HTMLDivElement>) {
     const file = [...event.clipboardData.files].find(item => item.type.startsWith('image/'))
@@ -53,11 +54,11 @@ function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: 
     const get = (key: string) => String(form.get(key) ?? '').trim()
     const next: MediaData = { ...data, alternativeTitle: get('alternativeTitle'), author: get('author'), type,
       description: get('description'), coverId, releaseYear: nullable(get('releaseYear')),
-      genres: comma(get('genres')), tags: comma(get('tags')), moods: comma(get('moods')), status: get('status'),
+      tags: comma(get('tags')), status: get('status'),
       runtimeMinutes: nullable(get('runtimeMinutes')), episodeMinutes: nullable(get('episodeMinutes')),
       totalSeasons: nullable(get('totalSeasons')), currentSeason: nullable(get('currentSeason')),
       progressUnit: unit, progress: Number(get('progress') || 0), total: nullable(get('total')),
-      sessionMinutes: nullable(get('sessionMinutes')), rating: nullable(get('rating')), sourceUrls: lines(get('sourceUrls')),
+      sessionMinutes: nullable(get('sessionMinutes')), rating, sourceUrls: lines(get('sourceUrls')),
       quotes: get('quotes'), notes: get('notes'), favorite: form.has('favorite'), startDate: get('startDate'),
       completedDate: get('completedDate') }
     void action.run(async () => {
@@ -75,14 +76,13 @@ function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: 
           <Field label="Alternative title"><input className={input} name="alternativeTitle" defaultValue={data.alternativeTitle} /></Field>
           {moduleId === 'reading-shelf' && <Field label="Author"><input className={input} name="author" defaultValue={data.author} /></Field>}
           <Field label="Type"><select className={input} value={type} onChange={event => setType(event.target.value)}>{types(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
-          <Field label="Status"><select className={input} name="status" defaultValue={data.status}>{statuses(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
+          <Field label="Status"><select className={input} name="status" defaultValue={displayStatus({ ...row, moduleId, data } as MediaEntry)}>{statuses(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
         </div>
         <Field label="Description"><textarea className={input} name="description" rows={2} defaultValue={data.description} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Genres, comma separated"><input className={input} name="genres" defaultValue={data.genres.join(', ')} /></Field>
           <Field label="Tags, comma separated"><input className={input} name="tags" defaultValue={data.tags.join(', ')} /></Field>
-          <Field label="Mood tags, comma separated"><input className={input} name="moods" defaultValue={data.moods.join(', ')} /></Field>
-          <Field label="Rating (1–5)"><input className={input} type="number" min="1" max="5" step="1" name="rating" defaultValue={data.rating ?? ''} /></Field>
+          <div><p className="mb-1 text-sm">Your rating</p><div className="flex gap-1" role="group" aria-label="Your rating">{[1, 2, 3, 4, 5].map(value =>
+            <button key={value} type="button" className="rounded p-1 text-2xl hover:bg-neutral-100" aria-label={`${value} star${value === 1 ? '' : 's'}`} aria-pressed={rating === value} onClick={() => setRating(rating === value ? null : value)}>{rating !== null && value <= rating ? '★' : '☆'}</button>)}</div></div>
         </div>
         {moduleId === 'watchlist' && <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Release year"><input className={input} type="number" min="0" step="1" name="releaseYear" defaultValue={data.releaseYear ?? ''} /></Field>
@@ -125,9 +125,10 @@ function Picker({ moduleId, entries, close }: { moduleId: MediaModule; entries: 
   const [filters, setFilters] = useState<PickerFilters>(defaultPicker)
   const [chosen, setChosen] = useState<MediaEntry>()
   const [lastId, setLastId] = useState('')
-  useEffect(() => { if (saved?.value) { try { setFilters({ ...defaultPicker, ...JSON.parse(saved.value) }) } catch { /* older preference */ } } }, [saved?.value])
-  const genres = [...new Set(entries.flatMap(entry => entry.data.genres))].sort()
-  const moods = [...new Set(entries.flatMap(entry => entry.data.moods))].sort()
+  useEffect(() => { if (saved?.value) { try {
+    const next = { ...defaultPicker, ...JSON.parse(saved.value) } as PickerFilters
+    setFilters({ ...next, status: statuses(moduleId).some(value => value === next.status) ? next.status : '' })
+  } catch { /* older preference */ } } }, [saved?.value, moduleId])
   const matches = entries.filter(entry => pickerMatches(entry, filters))
   function update(patch: Partial<PickerFilters>) {
     const next = { ...filters, ...patch }
@@ -139,9 +140,7 @@ function Picker({ moduleId, entries, close }: { moduleId: MediaModule; entries: 
     <p className="text-sm">Each matching title has an equal chance. Dropped and trashed titles are excluded unless Dropped is selected explicitly.</p>
     <div className="grid gap-2 sm:grid-cols-2">
       <Field label="Type"><select className={input} value={filters.type} onChange={event => update({ type: event.target.value })}><option value="">Any type</option>{types(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
-      <Field label="Status"><select className={input} value={filters.status} onChange={event => update({ status: event.target.value })}><option value="">Planned or current</option>{statuses(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
-      <Field label="Genre"><select className={input} value={filters.genre} onChange={event => update({ genre: event.target.value })}><option value="">Any genre</option>{genres.map(value => <option key={value}>{value}</option>)}</select></Field>
-      <Field label="Mood"><select className={input} value={filters.mood} onChange={event => update({ mood: event.target.value })}><option value="">Any mood</option>{moods.map(value => <option key={value}>{value}</option>)}</select></Field>
+      <Field label="Status"><select className={input} value={filters.status} onChange={event => update({ status: event.target.value })}><option value="">Haven't started</option>{statuses(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
       <Field label="Available minutes"><input className={input} type="number" min="1" value={filters.minutes} onChange={event => update({ minutes: event.target.value })} /></Field>
     </div>
     <label className="flex gap-2 text-sm"><input type="checkbox" checked={filters.favorites} onChange={event => update({ favorites: event.target.checked })} />Favorites only</label>
@@ -152,7 +151,7 @@ function Picker({ moduleId, entries, close }: { moduleId: MediaModule; entries: 
     {!matches.length && <p className="text-sm">No titles match these filters. Change a filter to see more.</p>}
     {chosen && <div className="flex gap-3 border-t border-neutral-200 pt-3"><div className="w-24"><Cover entry={chosen} /></div><div className="min-w-0 space-y-1 text-sm">
       <h3 className="break-words text-lg font-semibold">{chosen.title}</h3>
-      <p>{chosen.data.type} · {chosen.data.status} · {chosen.data.genres.join(', ') || 'No genre'}</p>
+      <p>{chosen.data.type} · {displayStatus(chosen)}</p>
       <p>{chosen.data.description || 'No description'}</p>
       <p>{chosen.data.progress} {chosen.data.progressUnit}{chosen.data.total !== null ? ` / ${chosen.data.total}` : ' · total unknown'}</p>
       <p>{duration(chosen) === null ? 'Duration unknown' : `${duration(chosen)} minute session`}</p>
@@ -173,8 +172,7 @@ function LibraryCard({ entry, compact, edit, changed, reorder }: { entry: MediaE
   return <article className={(compact ? 'flex gap-3' : 'flex flex-col') + ' min-w-0 gap-2 border border-neutral-200 p-3'}>
     <div className={compact ? 'w-14' : 'w-full'}><Cover entry={entry} compact={compact} /></div>
     <div className="min-w-0 flex-1 space-y-2 text-sm">
-      <div><h3 className="break-words font-semibold">{entry.title}</h3><p className="text-neutral-600">{entry.data.type} · {entry.data.status}{entry.data.rating && ` · ${entry.data.rating}/5`}</p></div>
-      {entry.data.genres.length > 0 && <p className="truncate text-neutral-600">{entry.data.genres.join(', ')}</p>}
+      <div><h3 className="break-words font-semibold">{entry.title}</h3><p className="text-neutral-600">{entry.data.type} · {displayStatus(entry)}</p>{entry.data.rating !== null && <p aria-label={`${entry.data.rating} out of 5 stars`} className="text-lg tracking-wide text-amber-700">{'★'.repeat(entry.data.rating)}{'☆'.repeat(5 - entry.data.rating)}</p>}</div>
       {episodic && <p>{entry.data.progress} {entry.data.progressUnit}{entry.data.total !== null ? ` / ${entry.data.total}` : ' · total unknown'}{progress !== null && ` · ${progress}%`}</p>}
       <div className="flex flex-wrap gap-1">
         {episodic && <><button className={button} disabled={action.busy || entry.data.progress === 0} aria-label={`Decrease progress for ${entry.title}`} onClick={() => void adjust(-1)}>−</button>
@@ -183,10 +181,10 @@ function LibraryCard({ entry, compact, edit, changed, reorder }: { entry: MediaE
         <button className={button} onClick={edit}>Edit</button>
         {reorder && <><button className={button} disabled={reorder.first} onClick={reorder.up} aria-label={`Move ${entry.title} up`}>↑</button><button className={button} disabled={reorder.last} onClick={reorder.down} aria-label={`Move ${entry.title} down`}>↓</button></>}
       </div>
-      <div className="flex flex-wrap gap-1"><select aria-label={`Status for ${entry.title}`} className={input} value={entry.data.status} onChange={event => void action.run(() => media.status(entry.id, event.target.value))}>{statuses(entry.moduleId).map(value => <option key={value}>{value}</option>)}</select>
+      <div className="flex flex-wrap gap-1"><select aria-label={`Status for ${entry.title}`} className={input} value={displayStatus(entry)} onChange={event => void action.run(() => media.status(entry.id, event.target.value))}>{statuses(entry.moduleId).map(value => <option key={value}>{value}</option>)}</select>
         {entry.data.sourceUrls[0] && <a className={button} href={entry.data.sourceUrls[0]} target="_blank" rel="noopener noreferrer">Open source</a>}
         <Link className={button} to={'/time-block-maker?' + new URLSearchParams({ media: entry.id })}>Schedule session</Link>
-        <button className={button} onClick={() => { if (window.confirm(`Move ${entry.title} to Trash?`)) void action.run(async () => { await library.setTrashed('record', entry.id, true); changed('Moved to Trash.') }) }}>Trash</button></div>
+        <TrashButton className={button} onClick={() => { if (window.confirm(`Move ${entry.title} to Trash?`)) void action.run(async () => { await library.setTrashed('record', entry.id, true); changed('Moved to Trash.') }) }} label={`Trash ${entry.title}`} /></div>
       <Feedback error={action.error} />
     </div>
   </article>
@@ -201,9 +199,6 @@ export function MediaLibrary({ moduleId }: { moduleId: MediaModule }) {
   const [search, setSearch] = useState('')
   const [type, setType] = useState('')
   const [status, setStatus] = useState('')
-  const [genre, setGenre] = useState('')
-  const [mood, setMood] = useState('')
-  const [rating, setRating] = useState('')
   const [favorites, setFavorites] = useState(false)
   const [sort, setSort] = useState('recent')
   const [editing, setEditing] = useState<string | 'new'>()
@@ -211,23 +206,20 @@ export function MediaLibrary({ moduleId }: { moduleId: MediaModule }) {
   const [notice, setNotice] = useState('')
   useEffect(() => { if (viewPreference?.value === 'grid' || viewPreference?.value === 'list') setView(viewPreference.value) }, [viewPreference?.value])
   const rows = entries ?? []
-  const genres = [...new Set(rows.flatMap(row => row.data.genres))].sort()
-  const moods = [...new Set(rows.flatMap(row => row.data.moods))].sort()
   const filtered = useMemo(() => rows.filter(row => {
     const query = search.trim().toLowerCase()
     if (query && ![row.title, row.data.alternativeTitle, row.data.author, row.data.description, row.data.notes,
       ...row.data.genres, ...row.data.tags].some(value => value.toLowerCase().includes(query))) return false
-    if (type && row.data.type !== type || status && row.data.status !== status || genre && !row.data.genres.includes(genre) ||
-      mood && !row.data.moods.includes(mood) || rating && (row.data.rating ?? 0) < Number(rating) || favorites && !row.data.favorite) return false
-    if (section === 'current' && row.data.status !== active(moduleId) || section === 'planned' && row.data.status !== planned(moduleId) ||
-      section === 'completed' && row.data.status !== 'Completed' || section === 'favorites' && !row.data.favorite) return false
+    if (type && row.data.type !== type || status && displayStatus(row) !== status || favorites && !row.data.favorite) return false
+    if (section === 'planned' && displayStatus(row) !== planned(moduleId) || section === 'dropped' && displayStatus(row) !== 'Dropped' ||
+      section === 'completed' && displayStatus(row) !== 'Completed' || section === 'favorites' && !row.data.favorite) return false
     return true
-  }).sort((a, b) => sort === 'alphabetical' ? a.title.localeCompare(b.title) : sort === 'rating' ? (b.data.rating ?? -1) - (a.data.rating ?? -1) :
-    sort === 'progress' ? (percent(b) ?? -1) - (percent(a) ?? -1) : sort === 'updated' ? b.data.updatedAt.localeCompare(a.data.updatedAt) :
+  }).sort((a, b) => sort === 'alphabetical' ? a.title.localeCompare(b.title) : sort === 'updated' ? b.data.updatedAt.localeCompare(a.data.updatedAt) :
       sort === 'manual' ? a.data.order - b.data.order : b.createdAt.localeCompare(a.createdAt)),
-    [rows, search, type, status, genre, mood, rating, favorites, section, sort, moduleId])
-  const saved = rows.length, current = rows.filter(row => row.data.status === active(moduleId)).length
-  const plannedCount = rows.filter(row => row.data.status === planned(moduleId)).length
+    [rows, search, type, status, favorites, section, sort, moduleId])
+  const saved = rows.length
+  const plannedCount = rows.filter(row => displayStatus(row) === planned(moduleId)).length
+  const dropped = rows.filter(row => displayStatus(row) === 'Dropped').length
   const completed = rows.filter(row => row.data.status === 'Completed').length
   const episodes = moduleId === 'watchlist' ? rows.filter(row => !['Movie', 'Documentary'].includes(row.data.type)).reduce((sum, row) => sum + row.data.progress, 0) : 0
   const pages = moduleId === 'reading-shelf' ? rows.filter(row => row.data.progressUnit === 'pages').reduce((sum, row) => sum + row.data.progress, 0) : 0
@@ -241,17 +233,14 @@ export function MediaLibrary({ moduleId }: { moduleId: MediaModule }) {
     <div className="flex flex-wrap gap-2"><button className={button} onClick={() => setEditing('new')}>Add Title</button><button className={button} onClick={() => setPicker(true)}>Pick for Me</button><OpenTrashButton /></div>
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {!entries ? <p role="status">Loading titles…</p> : <>
-      <p className="text-sm">{saved} saved · {current} currently {moduleId === 'watchlist' ? 'watching' : 'reading'} · {plannedCount} planned · {completed} completed{moduleId === 'watchlist' ? ` · ${episodes} episodes watched` : ` · ${pages} pages · ${chapters} chapters read`}</p>
-      <div className="flex flex-wrap gap-2 border-b border-neutral-200 pb-3">{[['all', 'All'], ['current', 'Current'], ['planned', 'Planned'], ['completed', 'Completed'], ['favorites', 'Favorites']].map(([key, label]) =>
+      <p className="text-sm">{saved} saved · {plannedCount} haven't {moduleId === 'watchlist' ? 'watched' : 'read'} · {dropped} dropped · {completed} completed{moduleId === 'watchlist' ? ` · ${episodes} episodes watched` : ` · ${pages} pages · ${chapters} chapters read`}</p>
+      <div className="flex flex-wrap gap-2 border-b border-neutral-200 pb-3">{[['all', 'All'], ['planned', planned(moduleId)], ['dropped', 'Dropped'], ['completed', 'Completed'], ['favorites', 'Favorites']].map(([key, label]) =>
         <button key={key} className={button + (section === key ? ' bg-neutral-200' : '')} onClick={() => setSection(key)}>{label}</button>)}</div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Search"><input className={input} value={search} onChange={event => setSearch(event.target.value)} placeholder="Titles, authors, notes…" /></Field>
         <Field label="Type"><select className={input} value={type} onChange={event => setType(event.target.value)}><option value="">All types</option>{types(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
         <Field label="Status"><select className={input} value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
-        <Field label="Genre"><select className={input} value={genre} onChange={event => setGenre(event.target.value)}><option value="">All genres</option>{genres.map(value => <option key={value}>{value}</option>)}</select></Field>
-        <Field label="Mood"><select className={input} value={mood} onChange={event => setMood(event.target.value)}><option value="">All moods</option>{moods.map(value => <option key={value}>{value}</option>)}</select></Field>
-        <Field label="Minimum rating"><select className={input} value={rating} onChange={event => setRating(event.target.value)}><option value="">Any rating</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}+</option>)}</select></Field>
-        <Field label="Sort"><select className={input} value={sort} onChange={event => setSort(event.target.value)}><option value="recent">Recently added</option><option value="updated">Recently updated</option><option value="alphabetical">Alphabetical</option><option value="rating">Personal rating</option><option value="progress">Progress</option><option value="manual">Manual order</option></select></Field>
+        <Field label="Sort"><select className={input} value={sort} onChange={event => setSort(event.target.value)}><option value="recent">Recently added</option><option value="updated">Recently updated</option><option value="alphabetical">Alphabetical</option><option value="manual">Manual order</option></select></Field>
         <Field label="View"><select className={input} value={view} onChange={event => { setView(event.target.value); void db.metadata.put({ key: viewKey(moduleId), value: event.target.value }).catch(error => setNotice(errorMessage(error))) }}><option value="grid">Cover grid</option><option value="list">Compact list</option></select></Field>
       </div>
       <label className="flex gap-2 text-sm"><input type="checkbox" checked={favorites} onChange={event => setFavorites(event.target.checked)} />Favorites only</label>

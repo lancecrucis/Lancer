@@ -17,6 +17,21 @@ function cleanEntries(items: Reference[]) {
   return items.filter(({ term, explanation, example, code }) => [term, explanation, example, code].some(text => text.trim()))
 }
 
+function parseTermDefinitions(text: string): Reference[] {
+  const entries: Reference[] = []
+  for (const [index, raw] of text.replace(/^\uFEFF/, '').split(/\r?\n/).entries()) {
+    const line = raw.trim()
+    if (!line) continue
+    const divider = line.indexOf(';')
+    const term = line.slice(0, divider).trim()
+    const explanation = line.slice(divider + 1).trim()
+    if (divider < 0 || !term || !explanation) throw new Error(`Line ${index + 1}: use term;definition.`)
+    entries.push({ id: crypto.randomUUID(), term, explanation, example: '', code: '' })
+  }
+  if (!entries.length) throw new Error('Add at least one term;definition line.')
+  return entries
+}
+
 function EntriesEditor({ entries, update }: { entries: Reference[]; update: (entries: Reference[]) => void }) {
   return <div className="space-y-3">
     {entries.map((entry, index) => {
@@ -51,13 +66,36 @@ function CheatEditor({ record, close, save }: EditorProps<CheatFields>) {
   const data = record?.data
   const [entries, setEntries] = useState(() => data?.entries ?? [newEntry()])
   const [sections, setSections] = useState<Section[]>(data?.sections ?? [])
+  const [importText, setImportText] = useState('')
+  const [importError, setImportError] = useState('')
   const changeSection = (section: Section) => setSections(sections.map(item => item.id === section.id ? section : item))
+  function importEntries(text: string) {
+    try {
+      const imported = parseTermDefinitions(text)
+      setEntries(current => [...cleanEntries(current), ...imported])
+      setImportText('')
+      setImportError('')
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : 'Could not import entries.')
+    }
+  }
   return <EditorForm title={record ? 'Edit cheat sheet' : 'Create cheat sheet'} close={close} save={value => save(value('title'), {
     ...commonValues(value), entries: cleanEntries(entries),
     sections: sections.map(section => ({ ...section, title: section.title.trim(), entries: cleanEntries(section.entries) })),
   })}>
     <Field label="Title"><input name="title" className={input} defaultValue={record?.title} autoFocus required /></Field>
     <CommonFields data={data} />
+    <div className="space-y-2 rounded border border-neutral-200 p-3">
+      <h3 className="font-medium">Import term and definition pairs</h3>
+      <p className="text-sm text-neutral-600">One pair per line: term;definition. Extra semicolons stay in the definition. Imported entries are added below; save the sheet to keep them.</p>
+      <textarea className={input} rows={4} aria-label="Term and definition lines" placeholder={'Term;Definition\nAnother term;Another definition'} value={importText} onChange={event => setImportText(event.target.value)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={button} onClick={() => importEntries(importText)}>Import lines</button>
+        <input type="file" accept=".txt,.csv,text/plain,text/csv" aria-label="Import term and definition file" className="max-w-full text-sm file:mr-2 file:rounded file:border file:border-neutral-300 file:bg-white file:px-2 file:py-1"
+          onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void file.text().then(importEntries).catch(() => setImportError('Could not read this file.')) }} />
+      </div>
+      {importError && <p role="alert" className="text-sm text-red-700">{importError}</p>}
+    </div>
     <EntriesEditor entries={entries} update={setEntries} />
     {sections.map((section, index) => <fieldset key={section.id} className="min-w-0 space-y-3 rounded border border-neutral-300 p-3">
       <legend className="px-1 text-sm font-medium">Section {index + 1}</legend>

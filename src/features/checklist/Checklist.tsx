@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { pathFor } from '../../app/registry'
 import { OpenTrashButton } from '../Trash'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { library } from '../../data/library'
 import { Feedback, Field, QuickAdd, useAction } from './controls'
 import { localDay, type Task } from './model'
@@ -89,6 +89,14 @@ export function Checklist() {
   const kind = confirmation?.kind
   const ActionIcon = kind === 'trash' ? Trash2 : kind === 'reopen' ? RotateCcw : Check
   const actionLabel = kind === 'trash' ? 'Move to Trash' : kind === 'reopen' ? 'Reopen task' : 'Complete task'
+  function confirmTask() {
+    if (!target || !kind) return
+    void action.run(async () => {
+      if (kind === 'trash') await library.setTrashed('record', target.id, true)
+      else await checklist.complete(target.id, kind === 'complete')
+      setConfirmation(undefined)
+    })
+  }
 
   function row(task: Task) {
     const due = task.data.due
@@ -146,11 +154,10 @@ export function Checklist() {
       <Feedback error={action.error} />
       <div className="flex flex-wrap gap-2">
         <button className={button} type="button" autoFocus disabled={action.busy} onClick={() => setConfirmation(undefined)}>Cancel</button>
-        <button className={button} type="button" disabled={action.busy} onClick={() => void action.run(async () => {
-          if (kind === 'trash') await library.setTrashed('record', target.id, true)
-          else await checklist.complete(target.id, kind === 'complete')
-          setConfirmation(undefined)
-        })}><ActionIcon size={16} aria-hidden="true" /> {actionLabel}</button>
+        {kind === 'trash' ? <TrashButton disabled={action.busy} onClick={confirmTask} label={'Move ' + target.title + ' to Trash'} /> :
+          <button className={button} type="button" disabled={action.busy} onClick={confirmTask}>
+            <ActionIcon size={16} aria-hidden="true" /> {actionLabel}
+          </button>}
       </div>
     </Modal>}
     {tasks && editing && !selected && <p role="status">This task is unavailable. It may be in Trash.</p>}

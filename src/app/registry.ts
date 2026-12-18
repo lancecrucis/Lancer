@@ -68,8 +68,6 @@ export const categories = [
       { id: 'subscription-tracker', name: "Subscription Tracker", description: "Track subscriptions and renewal dates." },
       { id: 'watchlist', name: "Watchlist", description: "Keep a list of things you want to watch." },
       { id: 'reading-shelf', name: "Reading Shelf", description: "Organize your reading list." },
-      { id: 'wishlist', name: "Wishlist", description: "Save things you may want to buy." },
-      { id: 'expense-tracker', name: "Expense Tracker", description: "Record and review expenses." },
     ],
   },
   {

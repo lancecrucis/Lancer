@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { parseTags } from '../capture/service'
 import { DestinationLink, RecordFiles } from '../capture/Shared'
 import { Feedback, Field, useAction } from '../checklist/controls'
@@ -173,14 +173,14 @@ export function NodeEditor({ graph, node, close, run, commit, error, busy, child
           <button className={button} disabled={busy}>Create Checklist task</button>
         </form>}
       <RecordFiles id={node.id} />
-      {!root && <button className={button} disabled={busy} onClick={() => setConfirmTrash(true)}>Trash node</button>}
+      {!root && <TrashButton className={button} disabled={busy} onClick={() => setConfirmTrash(true)} label="Trash node" />}
     </div>
     {confirmTrash && <Modal title="Move node to Trash?" close={() => { if (!busy) setConfirmTrash(false) }}>
       <p className="mb-3">Move {node.title} to Trash? Its connections and files will be kept.</p>
       <Feedback error={error} />
-      <button className={button} disabled={busy} onClick={() => void commit(() => roadmaps.trashNode(roadId, node.id)).then(ok => {
+      <TrashButton className={button} disabled={busy} onClick={() => void commit(() => roadmaps.trashNode(roadId, node.id)).then(ok => {
         if (ok) { setConfirmTrash(false); close() }
-      })}>Move node to Trash</button>
+      })} label="Move node to Trash" />
     </Modal>}
   </Modal>
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useSearchParams } from 'react-router'
 import { pathFor } from '../../app/registry'
-import { button, input } from '../../app/ui'
+import { button, input, TrashButton } from '../../app/ui'
 import { library } from '../../data/library'
 import { Feedback, Field, useAction } from '../checklist/controls'
 import { DestinationLink, RecordFiles, TaskConversion } from './Shared'
@@ -33,7 +34,7 @@ export function Inbox() {
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-2">
       <Link className={button} to={pathFor('quick-capture')}>Quick Capture</Link>
-      <Link className={button} to={pathFor('trash')}>Open Trash</Link>
+      <Link className={button} to={pathFor('trash')} aria-label="Open Trash" title="Open Trash"><Trash2 size={16} aria-hidden="true" /></Link>
     </div>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Inbox views">
       {['Unprocessed', 'Processed', 'Archived'].map(option => <button key={option} className={button + ' aria-pressed:bg-neutral-200'}
@@ -109,10 +110,10 @@ function ItemEditor({ item, onTrash }: { item: CaptureItem; onTrash: () => void 
         <button className={button} disabled={action.busy} onClick={() => void action.run(() => captures.archiveItem(id, !data.archived))}>
           {data.archived ? 'Unarchive item' : 'Archive item'}
         </button>
-        <button className={button} disabled={action.busy} onClick={() => void action.run(async () => {
+        <TrashButton className={button} disabled={action.busy} onClick={() => void action.run(async () => {
           await library.setTrashed('record', id, true)
           onTrash()
-        })}>Trash item</button>
+        })} label="Trash item" />
       </div>
       {data.destination ? <DestinationLink target={data.destination} /> : <div className="flex flex-wrap gap-2">
         <button className={button} disabled={action.busy} onClick={() => void action.run(() => captures.itemToNote(id))}>Convert to note</button>

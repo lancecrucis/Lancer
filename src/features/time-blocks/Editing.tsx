@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { pathFor } from '../../app/registry'
 import { Feedback, Field, useAction } from '../checklist/controls'
 import { itemPath } from '../knowledge/model'
@@ -170,7 +170,7 @@ export function BlockForm({ block, draft, categories, links, close, save, trash,
         <Field label="Copy activity to date"><input type="date" className={input} value={copyDay} onChange={event => setCopyDay(event.target.value)} /></Field>
         <button className={button} disabled={busy || !copyDay} onClick={() => duplicate(copyDay)}>Copy activity</button>
         <button className={button} disabled={busy} onClick={() => duplicate(localDay(initial.start))}>Duplicate</button>
-        <button className={button} disabled={busy} onClick={() => setConfirmTrash(true)}>Move to Trash</button>
+        <TrashButton className={button} disabled={busy} onClick={() => setConfirmTrash(true)} label="Move to Trash" />
       </div>
       {!block.virtual ? <RecordFiles id={block.id} /> :
         <p className="text-sm text-neutral-600">Save this occurrence to attach files.</p>}
@@ -178,7 +178,7 @@ export function BlockForm({ block, draft, categories, links, close, save, trash,
     {confirmTrash && <Modal title="Move time block to Trash?" close={() => setConfirmTrash(false)}>
       <p className="mb-3">Move {block?.title} to Trash? You can restore it later.</p>
       <Feedback error={error} />
-      <button className={button} disabled={busy} onClick={() => { setConfirmTrash(false); trash() }}>Move time block to Trash</button>
+      <TrashButton className={button} disabled={busy} onClick={() => { setConfirmTrash(false); trash() }} label="Move time block to Trash" />
     </Modal>}
   </Modal>
 }
@@ -225,10 +225,10 @@ export function OptionsDialog({ prefs, categories, close }: {
           <span className="text-sm">{item.title}</span>
           <span className="flex gap-2">
             <button className={button} disabled={action.busy} onClick={() => select(item)}>Edit</button>
-            <button className={button} disabled={action.busy} onClick={() => void action.run(async () => {
+            <TrashButton className={button} disabled={action.busy} onClick={() => void action.run(async () => {
               await library.setTrashed('record', item.id, true)
               if (selected?.id === item.id) select(undefined)
-            })}>Trash</button>
+            })} label={`Trash category ${item.title}`} />
           </span>
         </li>)}
       </ul>

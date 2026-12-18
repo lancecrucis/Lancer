@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { db } from '../../data/db'
 import { library } from '../../data/library'
 import { RecordFiles } from '../capture/Shared'
@@ -154,7 +154,7 @@ export function Inventory({ type }: { type: 'skill' | 'hobby' }) {
         <div className="flex flex-wrap gap-2">
           <button className={button} onClick={() => setEditing(true)}>Edit</button>
           <button className={button} onClick={() => void action.run(() => store.favorite(item.id))}>{item.data.favorite ? 'Unfavorite' : 'Favorite'}</button>
-          <button className={button} onClick={() => setConfirmTrash(true)}>Move to Trash</button>
+          <TrashButton className={button} onClick={() => setConfirmTrash(true)} label="Move to Trash" />
         </div>
         {type === 'skill' ? <>
           <p className="text-sm">Proficiency: {(item as Skill).data.proficiency || 'Unrated'}</p>
@@ -174,9 +174,9 @@ export function Inventory({ type }: { type: 'skill' | 'hobby' }) {
         <RecordFiles id={item.id} />
         {confirmTrash && <Modal title="Move to Trash?" close={() => setConfirmTrash(false)}>
           <p className="mb-3">Restore this item from Trash later.</p><Feedback error={action.error} />
-          <button className={button} disabled={action.busy} onClick={() => void action.run(async () => {
+          <TrashButton className={button} disabled={action.busy} onClick={() => void action.run(async () => {
             await library.setTrashed('record', item.id, true); setConfirmTrash(false); setParams({})
-          })}>Move to Trash</button>
+          })} label="Move to Trash" />
         </Modal>}
       </article>}
     </> : <>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ExternalLink, Plus, Star } from 'lucide-react'
+import { ExternalLink, Plus, Star, Trash2 } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { button, input, Modal } from '../../app/ui'
 import { errorMessage } from '../../data/db'
@@ -136,7 +136,7 @@ export function LinkLibrary({ moduleId }: { moduleId: LinkModule }) {
         </Field>
       </div>
       <button className={button} disabled={!url.trim() || add.busy}><Plus size={16} /> {repos ? 'Save repository' : 'Save source'}</button>
-      <button type="button" className={button} onClick={() => setTrash(true)}>Open Trash</button>
+      <button type="button" className={button} aria-label="Open Trash" title="Open Trash" onClick={() => setTrash(true)}><Trash2 size={16} aria-hidden="true" /></button>
     </form>
     {feedback && <p role={feedback.error ? 'alert' : 'status'} className="text-sm">{feedback.message}</p>}
     <Feedback error={add.error || action.error} />

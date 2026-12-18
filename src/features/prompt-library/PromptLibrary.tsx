@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { db } from '../../data/db'
 import { downloadBlob, library } from '../../data/library'
 import { RecordFiles } from '../capture/Shared'
@@ -181,7 +181,7 @@ function Configurations({ close }: { close: () => void }) {
       <button className={button} onClick={() => setEditing(row)}>Edit</button>
       <button className={button} onClick={() => void copyText([row.data.provider, row.data.model, row.data.reasoning, row.data.temperature === null ? '' : 'Temperature: ' + row.data.temperature, row.data.maxTokens === null ? '' : 'Maximum output tokens: ' + row.data.maxTokens, row.data.notes].filter(Boolean).join('\n'), null, setNotice)}>Copy text</button>
       <button className={button} onClick={() => void copyText(JSON.stringify(row.data, null, 2), null, setNotice)}>Copy JSON</button>
-      <button className={button} onClick={() => void action.run(() => library.setTrashed('record', row.id, true))}>Move to Trash</button></div></li>)}</ul>{notice && <p role="status">{notice}</p>}<Feedback error={action.error} /></div>
+      <TrashButton className={button} onClick={() => void action.run(() => library.setTrashed('record', row.id, true))} label={`Trash ${row.title}`} /></div></li>)}</ul>{notice && <p role="status">{notice}</p>}<Feedback error={action.error} /></div>
     {editing && <ConfigurationEditor row={editing === 'new' ? undefined : editing} close={() => setEditing(undefined)} />}
   </Modal>
 }
@@ -194,7 +194,7 @@ function Detail({ row, entries, back }: { row: LibraryEntry; entries: LibraryEnt
     <p className="text-sm text-neutral-600">{labels[row.data.kind]} · {row.data.category || 'Uncategorized'} · {row.data.copyCount} copies</p>
     <div className="flex flex-wrap gap-2"><button className={button} onClick={() => setEditing(true)}>Edit</button><button className={button} onClick={() => void action.run(() => promptLibrary.duplicate(row.id))}>Duplicate</button>
       {(['favorite', 'pinned', 'archived'] as const).map(key => <button key={key} className={button} onClick={() => void action.run(() => promptLibrary.flag(row.id, key))}>{row.data[key] ? 'Remove ' + key : key === 'archived' ? 'Archive' : 'Mark ' + key}</button>)}
-      <button className={button} onClick={() => setTrash(true)}>Move to Trash</button></div>
+      <TrashButton className={button} onClick={() => setTrash(true)} label="Move to Trash" /></div>
     {row.data.description && <p className="whitespace-pre-wrap text-sm">{row.data.description}</p>}
     {isPrompt(row) ? <PromptView row={row} notice={setNotice} /> : isWorkflow(row) ? <WorkflowView row={row} entries={entries} notice={setNotice} /> : <InstructionView row={row} notice={setNotice} />}
     {row.data.notes && <section className="text-sm"><h3 className="font-semibold">Personal notes</h3><p className="whitespace-pre-wrap">{row.data.notes}</p></section>}
@@ -203,7 +203,7 @@ function Detail({ row, entries, back }: { row: LibraryEntry; entries: LibraryEnt
     {row.data.repoIds.length > 0 && <section className="text-sm"><h3 className="font-semibold">Related repositories</h3>{row.data.repoIds.map(id => { const repo = repos.find(value => value.id === id); return repo ? <a key={id} href={repo.data.url} target="_blank" rel="noreferrer" className="block underline">{repo.title}</a> : <p key={id}>Repository unavailable</p> })}</section>}
     <RecordFiles id={row.id} />{notice && <p role="status" className="text-sm">{notice}</p>}<Feedback error={action.error} />
     {editing && <EntryEditor row={row} close={() => setEditing(false)} />}
-    {trash && <Modal title="Move entry to Trash?" close={() => setTrash(false)}><p className="mb-3 text-sm">The entry and attachments can be restored from Trash.</p><button className={button} onClick={() => void action.run(async () => { await library.setTrashed('record', row.id, true); setTrash(false); back() })}>Move to Trash</button></Modal>}
+    {trash && <Modal title="Move entry to Trash?" close={() => setTrash(false)}><p className="mb-3 text-sm">The entry and attachments can be restored from Trash.</p><TrashButton className={button} onClick={() => void action.run(async () => { await library.setTrashed('record', row.id, true); setTrash(false); back() })} label="Move to Trash" /></Modal>}
   </div>
 }
 export function PromptLibrary() {

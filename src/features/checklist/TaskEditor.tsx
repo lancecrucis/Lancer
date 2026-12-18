@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
 import { itemPath } from '../knowledge/model'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { library } from '../../data/library'
 import { AttachmentActions } from '../AttachmentActions'
 import { Feedback, Field, OrderButtons, QuickAdd, useAction } from './controls'
@@ -104,8 +104,8 @@ function Subtasks({ parentId, items }: { parentId: string; items: Subtask[] }) {
             <OrderButtons index={index} count={active.length} name={item.title} busy={action.busy}
               move={to => void action.run(() => checklist.move('subtask', active.map(entry => entry.id), item.id, active[to].id))} />
             {editing !== item.id && <button className={button} onClick={() => setEditing(item.id)}>Edit</button>}
-            <button className={button} disabled={action.busy}
-              onClick={() => void action.run(() => library.setTrashed('record', item.id, true))}>Trash</button>
+            <TrashButton className={button} disabled={action.busy}
+              onClick={() => void action.run(() => library.setTrashed('record', item.id, true))} label={`Trash ${item.title}`} />
           </li>
         ))}
       </ul>
@@ -141,8 +141,8 @@ function Files({ taskId }: { taskId: string }) {
         {files?.map(file => <li key={file.id} className="flex flex-wrap items-center gap-2 py-2">
           <span className="min-w-0 flex-1 break-words text-sm">{file.name}</span>
           <AttachmentActions file={file} />
-          <button className={button} disabled={action.busy}
-            onClick={() => void action.run(() => library.setTrashed('attachment', file.id, true))}>Trash</button>
+          <TrashButton className={button} disabled={action.busy}
+            onClick={() => void action.run(() => library.setTrashed('attachment', file.id, true))} label={`Trash attachment ${file.name}`} />
         </li>)}
       </ul>
       <Feedback error={action.error} />

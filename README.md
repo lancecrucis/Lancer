@@ -35,7 +35,7 @@ See [architecture](ARCHITECTURE.md), [feature status](FEATURES.md), and [develop
 
 ## Watchlist and Reading Shelf
 
-Add a title, then edit its details, status, progress, genres, mood tags, rating, notes, and source links. Upload or paste a cover in the title editor; additional files can be attached after saving. Covers and files stay in local IndexedDB and in full backups. Use grid or list view, search and filters, or Pick for Me to choose equally among matching titles. The picker starts with planned and current titles, excludes Trash and Dropped titles, and can include completed or other statuses on request. It can filter by available time when a movie runtime, episode duration, or estimated reading session is known. Schedule session opens a linked Time Block Maker form; saving or completing a block does not change title progress. Trash can restore titles and attachments. All features work offline.
+Add a title, choose Haven't watched or Haven't read, Dropped, or Completed, and set a visual star rating if you want. Edit details and progress, upload or paste a cover, and attach files after saving. Existing genre and mood data stays in saved records and backups, but is no longer shown as a filter or editor field. Pick for Me chooses among matching titles, starting with titles you have not watched or read. Schedule session opens a linked Time Block Maker form; a block does not change title progress. Trash can restore titles and attachments. All features work offline.
 
 ## Bucket List
 
@@ -56,6 +56,8 @@ The library has Prompts, Workflows, and Skills and Instructions tabs. Save promp
 ## Resource Vault
 
 Paste an HTTP or HTTPS URL into Quick URL and press Enter to save it. The vault attempts browser-accessible metadata once and keeps the resource if a site blocks access. Edit titles, descriptions, types, tags, notes, image URLs, and related records. Attach a screenshot and select it as the thumbnail. Collections can hold the same resource in several places without creating copies. Use Visual or List view, search and filters, browser bookmark HTML import, and HTML, JSON, or text export. Quick Capture can save a Link directly to the vault, and an existing Inbox Link can be converted while preserving its capture. Trash restores resources and collections.
+
+To collect website design ideas, paste a URL and choose **Save Website Design**. Use the Website Designs filter to review them. The vault tries the site's preview image and icon; browser access rules may block these, so paste or upload a screenshot in the saved entry when needed.
 
 
 

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { library } from '../../data/library'
 import { parseTags } from '../capture/service'
 import { RecordFiles } from '../capture/Shared'
@@ -152,18 +152,18 @@ export function KnowledgeLibrary<T extends Common>({
             setArchived(!record.data.archived)
             browse()
           })}>{record.data.archived ? 'Unarchive' : 'Archive'}</button>}
-          <button className={button} disabled={action.busy} onClick={() => setConfirmTrash(true)}>Move to Trash</button>
+          <TrashButton className={button} disabled={action.busy} onClick={() => setConfirmTrash(true)} label="Move to Trash" />
         </div>
         <Detail key={record.id} record={record} />
         <RecordFiles id={record.id} />
         {confirmTrash && <Modal title="Move to Trash?" close={() => { if (!action.busy) setConfirmTrash(false) }}>
           <p className="mb-3 break-words">You can restore {record.title} and its attachments from Trash.</p>
           <Feedback error={action.error} />
-          <button className={button} disabled={action.busy} onClick={() => void action.run(async () => {
+          <TrashButton className={button} disabled={action.busy} onClick={() => void action.run(async () => {
             await library.setTrashed('record', record.id, true)
             setConfirmTrash(false)
             browse()
-          })}>Move to Trash</button>
+          })} label="Move to Trash" />
         </Modal>}
       </article>}
     </> : <>

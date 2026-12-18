@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { library } from '../../data/library'
 import { RecordFiles } from '../capture/Shared'
 import { Feedback, Field, useAction } from '../checklist/controls'
@@ -229,7 +229,7 @@ function ActiveSession({ session, exercises, onChange }: { session: Session; exe
       {!session.data.finishedAt && <button className={button} disabled={action.busy} onClick={finish}>Finish workout</button>}
       {!session.data.finishedAt && <button className={button} disabled={action.busy} onClick={onChange}>Save and leave</button>}
       <button className={button} disabled={action.busy} onClick={() => void action.run(() => workouts.saveToRoutine(session.id))}>Save session layout to routine</button>
-      <button className={button} disabled={action.busy} onClick={() => void action.run(async () => { await library.setTrashed('record', session.id, true); onChange() })}>Move session to Trash</button>
+      <TrashButton className={button} disabled={action.busy} onClick={() => void action.run(async () => { await library.setTrashed('record', session.id, true); onChange() })} label="Move session to Trash" />
     </div>
     {linkedBlocks.length > 0 && <div className="space-y-2 text-sm"><p>Scheduled blocks for this workout day</p>{linkedBlocks.map(block =>
       <button key={block.id} className={button} disabled={action.busy} onClick={() => void action.run(() => scheduler.saveBlock({ ...draftOf(block), status: 'Completed' }, block, null, 'occurrence', dayRange(localDay(block.data.start))))}>Mark scheduled block completed · {new Date(block.data.start).toLocaleTimeString()}</button>)}</div>}
@@ -308,7 +308,7 @@ export function WorkoutTracker() {
       <Field label="Search exercises"><input type="search" className={input} value={query} onChange={event => setQuery(event.target.value)} /></Field>
       <ul className="divide-y divide-neutral-200">{exercises.filter(item => [item.title, item.data.primary, item.data.equipment].join(' ').toLowerCase().includes(query.toLowerCase())).map(item => <li key={item.id} className="space-y-2 py-3">
         <div className="flex flex-wrap items-center gap-2"><strong>{item.title}</strong><span className="text-sm text-neutral-600">{[item.data.type, item.data.primary, item.data.equipment].filter(Boolean).join(' · ')}</span>
-          <button className={button} onClick={() => setExerciseEditor(item)}>Edit</button><button className={button} onClick={() => setConfirm({ id: item.id, title: item.title })}>Move to Trash</button></div>
+          <button className={button} onClick={() => setExerciseEditor(item)}>Edit</button><TrashButton className={button} onClick={() => setConfirm({ id: item.id, title: item.title })} label={`Trash ${item.title}`} /></div>
         {item.data.instructions && <p className="whitespace-pre-wrap text-sm">{item.data.instructions}</p>}
         {item.data.demoUrl && webUrl(item.data.demoUrl) && <a className="text-sm underline" href={webUrl(item.data.demoUrl)} target="_blank" rel="noreferrer">Demonstration</a>}
         <RecordFiles id={item.id} />
@@ -326,7 +326,7 @@ export function WorkoutTracker() {
           <button className={button} onClick={() => void action.run(() => workouts.duplicateRoutine(item.id))}>Duplicate</button>
           <button className={button} onClick={() => void action.run(() => workouts.archiveRoutine(item.id))}>{item.data.archived ? 'Unarchive' : 'Archive'}</button>
           <Link className={button} to={'/time-block-maker?workout=' + encodeURIComponent(item.id)}>Schedule</Link>
-          <button className={button} onClick={() => setConfirm({ id: item.id, title: item.title })}>Move to Trash</button></div>
+          <TrashButton className={button} onClick={() => setConfirm({ id: item.id, title: item.title })} label={`Trash ${item.title}`} /></div>
         <RecordFiles id={item.id} />
       </li>)}</ul>
     </>}
@@ -360,7 +360,7 @@ export function WorkoutTracker() {
     {exerciseEditor && <ExerciseForm exercise={exerciseEditor === true ? undefined : exerciseEditor} close={() => setExerciseEditor(undefined)} />}
     {routineEditor && <RoutineForm routine={routineEditor === true ? undefined : routineEditor} exercises={exercises} close={() => setRoutineEditor(undefined)} />}
     {confirm && <Modal title="Move to Trash?" close={() => setConfirm(undefined)}><p className="mb-3">{confirm.title} can be restored from Trash. Saved workout history stays intact.</p>
-      <button className={button} disabled={action.busy} onClick={() => void action.run(async () => { await library.setTrashed('record', confirm.id, true); setConfirm(undefined) })}>Move to Trash</button></Modal>}
+      <TrashButton className={button} disabled={action.busy} onClick={() => void action.run(async () => { await library.setTrashed('record', confirm.id, true); setConfirm(undefined) })} label="Move to Trash" /></Modal>}
   </div>
 }
 

@@ -22,14 +22,17 @@ async function metadata(id: string) {
     const meta = (name: string) => page.querySelector(`meta[property="${name}"],meta[name="${name}"]`)?.getAttribute('content')?.trim() ?? ''
     const siteTitle = meta('og:title') || page.title.trim()
     const description = meta('og:description') || meta('description')
-    const image = meta('og:image')
+    const image = meta('og:image') || meta('og:image:secure_url') || meta('twitter:image') ||
+      page.querySelector('link[rel="image_src"]')?.getAttribute('href')?.trim() || ''
     const icon = page.querySelector('link[rel~="icon"]')?.getAttribute('href') ?? ''
     const safe = (value: string) => { try { const url = new URL(value, row.data.url); return ['http:', 'https:'].includes(url.protocol) ? url.href : '' } catch { return '' } }
     await db.transaction('rw', db.records, async () => { const current = await read(id)
       // A metadata refresh never replaces the user's edited title or description.
       await db.records.put({ ...current, title: current.title === current.data.domain ? siteTitle || current.title : current.title,
         data: { ...current.data, description: current.data.description || description,
-          thumbnailUrl: current.data.thumbnailUrl || safe(image), faviconUrl: current.data.faviconUrl || safe(icon) || new URL('/favicon.ico', current.data.url).href,
+          thumbnailUrl: current.data.thumbnailUrl || safe(image),
+          faviconUrl: current.data.faviconUrl === new URL('/favicon.ico', current.data.url).href
+            ? safe(icon) || current.data.faviconUrl : current.data.faviconUrl || safe(icon) || new URL('/favicon.ico', current.data.url).href,
           metadataAt: now(), metadataStatus: siteTitle || description || image || icon ? 'available' : 'unavailable', updatedAt: now() } }) })
   } catch {
     await db.transaction('rw', db.records, async () => { const current = await read(id).catch(() => null)
@@ -45,7 +48,7 @@ export const resourceVault = {
   async list() { return (await db.records.where('[moduleId+data.kind]').equals([moduleId, 'vault-resource']).toArray()).filter(isResource).filter(row => !row.deletedAt) },
   async collections() { return (await db.records.where('[moduleId+data.kind]').equals([moduleId, 'vault-collection']).toArray()).filter(isCollection).filter(row => !row.deletedAt) },
   read,
-  async saveUrl(value: string, name = '', sourceInboxId = '') {
+  async saveUrl(value: string, name = '', sourceInboxId = '', resourceType = '') {
     const source = normalized(value)
     const id = await db.transaction('rw', db.records, async () => {
       const matches = (await db.records.where('[moduleId+data.kind]').equals([moduleId, 'vault-resource']).toArray()).filter(isResource)
@@ -53,8 +56,8 @@ export const resourceVault = {
       if (matches.length) throw new DuplicateResourceError(matches.find(row => !row.deletedAt) ?? matches[0])
       const existing = await this.list()
       return library.createRecord({ moduleId, title: name.trim() || source.domain, data: { kind: 'vault-resource', url: source.url,
-        sourceKey: source.key, domain: source.domain, description: '', resourceType: '', category: '', collectionIds: [], tags: [], notes: '', imageId: '',
-        thumbnailUrl: '', faviconUrl: '', favorite: false, pinned: false, archived: false, order: existing.length,
+        sourceKey: source.key, domain: source.domain, description: '', resourceType, category: '', collectionIds: [], tags: [], notes: '', imageId: '',
+        thumbnailUrl: '', faviconUrl: new URL('/favicon.ico', source.url).href, favorite: false, pinned: false, archived: false, order: existing.length,
         updatedAt: now(), lastOpenedAt: '', openCount: 0, metadataAt: '', metadataStatus: 'pending', relations: [], sourceInboxId } })
     })
     void metadata(id).catch(() => {})

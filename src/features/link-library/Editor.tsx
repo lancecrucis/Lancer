@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { FileImage, Plus, RefreshCw, X } from 'lucide-react'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
+import { Trash2 } from 'lucide-react'
 import { library } from '../../data/library'
 import { RecordFiles } from '../capture/Shared'
 import { parseTags } from '../capture/service'
@@ -24,8 +25,10 @@ export function DuplicateWarning({ duplicate, open, close, save, busy, error, al
     </p>
     <Feedback error={error} />
     <div className="flex flex-wrap gap-2">
-      <button className={button} disabled={busy} onClick={() => open(duplicate.existing)}>
-        {duplicate.existing.deletedAt ? 'Open Trash' : 'Open existing entry'}
+      <button className={button} disabled={busy} onClick={() => open(duplicate.existing)}
+        aria-label={duplicate.existing.deletedAt ? 'Open Trash' : undefined}
+        title={duplicate.existing.deletedAt ? 'Open Trash' : undefined}>
+        {duplicate.existing.deletedAt ? <Trash2 size={16} aria-hidden="true" /> : 'Open existing entry'}
       </button>
       {allowCopy && <button className={button} disabled={busy} onClick={save}>Save another copy</button>}
     </div>
@@ -167,7 +170,7 @@ export function LinkEditor({ entry, close, open }: {
       {rows('Personal notes', 'notes', data.notes, 3)}
       <div className="flex flex-wrap gap-2">
         <button className={button} disabled={action.busy}>Save changes</button>
-        <button type="button" className={button} disabled={action.busy} onClick={() => setConfirmTrash(true)}>Move to Trash</button>
+        <TrashButton type="button" className={button} disabled={action.busy} onClick={() => setConfirmTrash(true)} label="Move to Trash" />
       </div>
       </fieldset>
     </form>
@@ -175,10 +178,10 @@ export function LinkEditor({ entry, close, open }: {
     {confirmTrash && <Modal title="Move saved link to Trash?" close={() => setConfirmTrash(false)}>
       <p className="mb-3 break-words">Move {entry.title} to Trash? You can restore it later.</p>
       <Feedback error={action.error} />
-      <button className={button} disabled={action.busy} onClick={() => void action.run(async () => {
+      <TrashButton className={button} disabled={action.busy} onClick={() => void action.run(async () => {
         await library.setTrashed('record', entry.id, true)
         close()
-      })}>Confirm Trash</button>
+      })} label="Confirm Trash" />
     </Modal>}
     {duplicate && <DuplicateWarning duplicate={duplicate} busy={action.busy} error={action.error} allowCopy={!!duplicate.save} open={open}
       close={() => setDuplicate(undefined)} save={() => void action.run(async () => {

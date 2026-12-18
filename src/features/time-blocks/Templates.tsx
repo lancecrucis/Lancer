@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { Feedback, Field, useAction } from '../checklist/controls'
 import { library } from '../../data/library'
 import { CategoryOptions, type RunSchedule } from './Editing'
@@ -89,8 +89,8 @@ export function Templates({ anchor, categories, close, run, busy, error }: {
                 <button className={button} onClick={() => { setSelectedDay(anchor); setApply(item) }}>Preview and apply</button>
                 <button className={button} onClick={() => setEdit(from)}>Edit template</button>
                 <button className={button} onClick={() => setEdit({ ...from, id: undefined, title: item.title + ' (copy)' })}>Duplicate template</button>
-                <button className={button} disabled={action.busy}
-                  onClick={() => void action.run(() => library.setTrashed('record', item.id, true))}>Trash template</button>
+                <TrashButton className={button} disabled={action.busy}
+                  onClick={() => void action.run(() => library.setTrashed('record', item.id, true))} label="Trash template" />
               </div>
             </li>
           })}

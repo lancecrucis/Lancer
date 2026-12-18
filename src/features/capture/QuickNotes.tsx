@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSearchParams } from 'react-router'
-import { ArrowLeft, FileText, Pin, Plus, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, FileText, Pin, Plus, Star } from 'lucide-react'
 import { OpenTrashButton } from '../Trash'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { library } from '../../data/library'
 import { Feedback, Field, useAction } from '../checklist/controls'
 import { queueNote, saveNote, useDrafts } from './drafts'
@@ -180,9 +180,7 @@ function NoteEditor({ note, switching, onDuplicate, onTrash }: { note: Note; swi
             onClick={() => afterSave(() => captures.setNoteFlag(id, 'archived', !note.data.archived))}>{note.data.archived ? 'Unarchive' : 'Archive'}</button>
           <button className={button} disabled={action.busy}
             onClick={() => afterSave(async () => onDuplicate(await captures.duplicate(id)))}>Duplicate note</button>
-          <button className={button} disabled={action.busy} onClick={() => setConfirmTrash(true)}>
-            <Trash2 size={16} aria-hidden="true" /> Trash note
-          </button>
+          <TrashButton className={button} disabled={action.busy} onClick={() => setConfirmTrash(true)} label="Trash note" />
         </div>
         {copied && <p role="status" className="text-sm">Content copied.</p>}
         <div className="flex flex-wrap gap-2">
@@ -198,11 +196,11 @@ function NoteEditor({ note, switching, onDuplicate, onTrash }: { note: Note; swi
       <Feedback error={draft?.error ?? action.error} />
       <div className="flex flex-wrap gap-2">
         <button type="button" className={button} autoFocus disabled={action.busy} onClick={() => setConfirmTrash(false)}>Cancel</button>
-        <button type="button" className={button} disabled={action.busy} onClick={() => afterSave(async () => {
+        <TrashButton type="button" className={button} disabled={action.busy} onClick={() => afterSave(async () => {
           await library.setTrashed('record', id, true)
           setConfirmTrash(false)
           onTrash()
-        })}><Trash2 size={16} aria-hidden="true" /> Move to Trash</button>
+        })} label="Move to Trash" />
       </div>
     </Modal>}
     {convert && <TaskConversion title={displayTitle(fields.title, fields.content)} content={fields.content}

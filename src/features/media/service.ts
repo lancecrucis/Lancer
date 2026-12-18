@@ -1,6 +1,6 @@
 import { db } from '../../data/db'
 import { library } from '../../data/library'
-import { active, isMedia, planned, statuses, types, type MediaData, type MediaEntry, type MediaModule } from './model'
+import { isMedia, planned, statuses, types, type MediaData, type MediaEntry, type MediaModule } from './model'
 
 const now = () => new Date().toISOString()
 const number = (value: number | null, name: string) => {
@@ -70,7 +70,7 @@ export const media = {
   async status(id: string, status: string) {
     await db.transaction('rw', db.records, async () => { const row = await read(id)
       await db.records.put({ ...row, data: { ...row.data, status,
-        startDate: status === active(row.moduleId) && !row.data.startDate ? new Date().toISOString().slice(0, 10) : row.data.startDate,
+        startDate: row.data.startDate,
         completedDate: status === 'Completed' ? row.data.completedDate || new Date().toISOString().slice(0, 10) : '', updatedAt: now() } }) })
   },
   async favorite(id: string) { await db.transaction('rw', db.records, async () => { const row = await read(id)

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowLeft, Download, Plus, Redo2, Star, Trash2, Undo2 } from 'lucide-react'
-import { button, input, Modal } from '../../app/ui'
+import { ArrowLeft, Download, Plus, Redo2, Star, Undo2 } from 'lucide-react'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { downloadBlob, library } from '../../data/library'
 import { itemPath, learningItems } from '../knowledge/model'
 import { OpenTrashButton } from '../Trash'
@@ -209,7 +209,7 @@ function Workspace({ graph, selected, select, openRoad, leave }: {
           const { blob } = await roadmaps.exportRoad(road.id)
           downloadBlob(blob, 'lancer-roadmap-' + road.title.replace(/[^a-z0-9 -]/gi, '').slice(0, 64) + '.json')
         })}><Download size={16} /> Export JSON</button>
-        <button className={button} disabled={action.busy} onClick={() => setTrash(true)}><Trash2 size={16} /> Trash roadmap</button>
+        <TrashButton className={button} disabled={action.busy} onClick={() => setTrash(true)} label="Trash roadmap" />
       </div>
     </details>
     {edit && <RoadForm road={road} close={() => setEdit(false)} save={(title, fields) => roadmaps.editRoad(road.id, { title, ...fields })} />}
@@ -221,10 +221,10 @@ function Workspace({ graph, selected, select, openRoad, leave }: {
     {trash && <Modal title="Move roadmap to Trash?" close={() => { if (!action.busy) setTrash(false) }}>
       <p className="mb-3">Move {road.title} to Trash? Its nodes, connections, and files will be kept.</p>
       <Feedback error={action.error} />
-      <button className={button} disabled={action.busy} onClick={() => void run(async () => {
+      <TrashButton className={button} disabled={action.busy} onClick={() => void run(async () => {
         await library.setTrashed('record', road.id, true)
         leave()
-      })}>Move roadmap to Trash</button>
+      })} label="Move roadmap to Trash" />
     </Modal>}
     {completion && <Modal title="Unfinished prerequisites" close={() => { if (!action.busy) setCompletion(undefined) }}>
       <p className="mb-3">Still unfinished: {completion.missing.join(', ')}.</p>

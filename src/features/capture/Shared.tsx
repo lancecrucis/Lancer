@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
 import { pathFor } from '../../app/registry'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { db, type Attachment } from '../../data/db'
 import { library } from '../../data/library'
 import { AttachmentActions } from '../AttachmentActions'
@@ -32,8 +32,8 @@ export function RecordFiles({ id, insertImage }: { id: string; insertImage?: (fi
         <span className="min-w-0 flex-1 break-words text-sm">{file.name}</span>
         <AttachmentActions file={file} />
         {insertImage && file.mime.startsWith('image/') && <button className={button} onClick={() => insertImage(file)}>Insert image</button>}
-        <button className={button} disabled={action.busy}
-          onClick={() => void action.run(() => library.setTrashed('attachment', file.id, true))}>Trash attachment</button>
+        <TrashButton className={button} disabled={action.busy}
+          onClick={() => void action.run(() => library.setTrashed('attachment', file.id, true))} label={`Trash attachment ${file.name}`} />
       </li>)}
     </ul>}
     {files?.some(file => file.deletedAt) && <details>

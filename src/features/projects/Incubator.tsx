@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { db } from '../../data/db'
 import { library } from '../../data/library'
 import { RecordFiles } from '../capture/Shared'
@@ -126,7 +126,7 @@ function Detail({ item, back }: { item: Project; back: () => void }) {
     <div className="flex flex-wrap gap-2"><button className={button} onClick={() => setEdit(true)}>Edit details</button>
       <button className={button} onClick={() => void action.run(() => projects.duplicate(item.id))}>Duplicate</button>
       {(['favorite', 'pinned', 'archived'] as const).map(key => <button key={key} className={button} onClick={() => void action.run(() => projects.flag(item.id, key))}>{item.data[key] ? 'Remove ' + key : key === 'archived' ? 'Archive' : 'Mark ' + key}</button>)}
-      <button className={button} onClick={() => setTrash(true)}>Move to Trash</button></div>
+      <TrashButton className={button} onClick={() => setTrash(true)} label="Move to Trash" /></div>
     <Field label="Development status"><select className={input + ' max-w-xs'} value={item.data.status} onChange={event => void action.run(() => projects.status(item.id, event.target.value))}>{statuses.map(value => <option key={value}>{value}</option>)}</select></Field>
     <p className="whitespace-pre-wrap text-sm">{item.data.description}</p>
     <dl className="grid gap-2 text-sm sm:grid-cols-3">{[['Priority', item.data.priority], ['Progress', item.data.progress === null ? 'Unspecified' : item.data.progress + '%'], ['Target', item.data.target || 'Unspecified'], ['Start', item.data.start || 'Unspecified'], ['Release', item.data.release || 'Unspecified'], ['Tags', item.data.tags.join(', ') || 'None']].map(([label, value]) => <div key={label}><dt className="text-neutral-600">{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -136,7 +136,7 @@ function Detail({ item, back }: { item: Project; back: () => void }) {
       <ul className="divide-y divide-neutral-200">{item.data.features.map((row, index) => !row.deletedAt && <li key={row.id} className="flex flex-wrap items-center gap-2 py-2 text-sm"><span className="min-w-32 flex-1">{row.title} · {row.status} · {row.priority}{row.description && <span className="block whitespace-pre-wrap">{row.description}</span>}</span>
         {row.taskId ? <Link className="underline" to={'/checklist?task=' + row.taskId}>Open task</Link> : <><button className={button} onClick={() => setTask(row)}>Create task</button><select aria-label={'Link task to ' + row.title} className={input + ' max-w-40'} value="" onChange={event => { if (event.target.value) void action.run(() => projects.linkFeatureTask(item.id, row.id, event.target.value)) }}><option value="">Link existing task</option>{allTasks.filter(task => !item.data.taskIds.includes(task.id)).map(task => <option key={task.id} value={task.id}>{task.title}</option>)}</select></>}
         <button className={button} onClick={() => setFeature(row)}>Edit</button><button className={button} disabled={index === 0} onClick={() => moveFeature(index, -1)}>↑</button><button className={button} disabled={index === item.data.features.length - 1} onClick={() => moveFeature(index, 1)}>↓</button>
-        <button className={button} onClick={() => void action.run(() => projects.features(item.id, item.data.features.map(entry => entry.id === row.id ? { ...entry, deletedAt: new Date().toISOString() } : entry)))}>Move to Trash</button></li>)}</ul>
+        <TrashButton className={button} onClick={() => void action.run(() => projects.features(item.id, item.data.features.map(entry => entry.id === row.id ? { ...entry, deletedAt: new Date().toISOString() } : entry)))} label={`Trash feature ${row.title}`} /></li>)}</ul>
       {item.data.features.some(row => row.deletedAt) && <details><summary className="cursor-pointer text-sm">Trashed features</summary><ul className="space-y-1 text-sm">{item.data.features.filter(row => row.deletedAt).map(row => <li key={row.id} className="flex items-center gap-2">{row.title}<button className={button} onClick={() => void action.run(() => projects.features(item.id, item.data.features.map(entry => entry.id === row.id ? { ...entry, deletedAt: null } : entry)))}>Restore feature</button></li>)}</ul></details>}</section>
     <section className="space-y-2 border-t border-neutral-200 pt-3"><div className="flex items-center gap-2"><h3 className="font-semibold">Technology stack</h3><button className={button} onClick={() => setTechnology('new')}>Add technology</button></div>
       <ul className="space-y-2 text-sm">{item.data.stack.map(row => <li key={row.id} className="flex flex-wrap items-center gap-2"><span className="flex-1">{row.name} · {row.category} {row.notes && '· ' + row.notes}</span>{row.url && <a href={row.url} target="_blank" rel="noreferrer" className="underline">Documentation</a>}
@@ -164,7 +164,7 @@ function Detail({ item, back }: { item: Project; back: () => void }) {
     {feature && <FeatureEditor item={item} feature={feature === 'new' ? undefined : feature} close={() => setFeature(undefined)} />}
     {technology && <TechnologyEditor item={item} entry={technology === 'new' ? undefined : technology} close={() => setTechnology(undefined)} />}
     {task && <TaskEditor item={item} feature={task === 'project' ? undefined : task} close={() => setTask(undefined)} />}
-    {trash && <Modal title="Move project to Trash?" close={() => setTrash(false)}><p className="mb-3 text-sm">Linked tasks, repositories, roadmaps, and time blocks stay in place.</p><button className={button} onClick={() => void action.run(async () => { await library.setTrashed('record', item.id, true); setTrash(false); back() })}>Move to Trash</button></Modal>}
+    {trash && <Modal title="Move project to Trash?" close={() => setTrash(false)}><p className="mb-3 text-sm">Linked tasks, repositories, roadmaps, and time blocks stay in place.</p><TrashButton className={button} onClick={() => void action.run(async () => { await library.setTrashed('record', item.id, true); setTrash(false); back() })} label="Move to Trash" /></Modal>}
   </div>
 }
 function RoadProgress({ id }: { id: string }) { const graph = useLiveQuery(() => roadmaps.read(id), [id]); return <span>{graph ? roadmapProgress(graph).percent + '% roadmap progress' : ''}</span> }

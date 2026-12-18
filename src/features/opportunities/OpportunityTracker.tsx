@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { db } from '../../data/db'
 import { library } from '../../data/library'
 import { RecordFiles } from '../capture/Shared'
@@ -198,7 +198,7 @@ function Detail({ item, onEdit, onDelete }: { item: Opportunity; onEdit: () => v
       <button className={button} onClick={() => void action.run(() => opportunities.duplicate(item.id))}>Duplicate</button>
       <button className={button} onClick={() => void action.run(() => opportunities.toggle(item.id, 'favorite'))}>{item.data.favorite ? 'Unfavorite' : 'Favorite'}</button>
       <button className={button} onClick={() => void action.run(() => opportunities.toggle(item.id, 'archived'))}>{item.data.archived ? 'Unarchive' : 'Archive'}</button>
-      <button className={button} onClick={onDelete}>Move to Trash</button></div>
+      <TrashButton className={button} onClick={onDelete} label="Move to Trash" /></div>
     <Field label="Status"><select className={input + ' max-w-xs'} value={item.data.status} onChange={event => void action.run(() => opportunities.setStatus(item.id, event.target.value))}>
       {statusOptions.map(status => <option key={status}>{status}</option>)}</select></Field>
     <p className="whitespace-pre-wrap text-sm">{item.data.description}</p>
@@ -335,6 +335,6 @@ export function OpportunityTracker({ type }: { type: OpportunityType }) {
     <Feedback error={action.error} />
     {editing && <Editor type={type} item={item} close={() => setEditing(false)} saved={saved => { setEditing(false); setParams({ item: saved }) }} />}
     {trash && item && <Modal title="Move to Trash?" close={() => setTrash(false)}><p className="mb-3">Restore this opportunity from Trash later. Linked Checklist tasks stay in place.</p>
-      <button className={button} disabled={action.busy} onClick={() => void action.run(async () => { await library.setTrashed('record', item.id, true); setTrash(false); setParams({}) })}>Move to Trash</button></Modal>}
+      <TrashButton className={button} disabled={action.busy} onClick={() => void action.run(async () => { await library.setTrashed('record', item.id, true); setTrash(false); setParams({}) })} label="Move to Trash" /></Modal>}
   </div>
 }

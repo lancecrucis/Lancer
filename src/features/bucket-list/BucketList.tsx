@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ClipboardEvent, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { db, errorMessage } from '../../data/db'
 import { library } from '../../data/library'
 import { Field, Feedback, useAction } from '../checklist/controls'
@@ -51,7 +51,7 @@ function CategoryManager({ categories, close }: { categories: Category[]; close:
     <p className="text-xs text-neutral-600">Categories are created only when you add one.</p>
     <ul className="divide-y divide-neutral-200">{categories.map(row => <li key={row.id} className="flex items-center gap-2 py-2 text-sm"><span className="min-w-0 flex-1">{row.title}</span>
       <button className={button} onClick={() => { setEditing(row.id); setName(row.title) }}>Rename</button>
-      <button className={button} disabled={action.busy} onClick={() => { if (window.confirm(`Move category ${row.title} to Trash? Goals keep their category reference.`)) void action.run(() => library.setTrashed('record', row.id, true)) }}>Trash</button></li>)}</ul>
+      <TrashButton className={button} disabled={action.busy} onClick={() => { if (window.confirm(`Move category ${row.title} to Trash? Goals keep their category reference.`)) void action.run(() => library.setTrashed('record', row.id, true)) }} label={`Trash category ${row.title}`} /></li>)}</ul>
     <Feedback error={action.error} />
   </div></Modal>
 }
@@ -144,7 +144,7 @@ function Milestones({ goal }: { goal: Goal }) {
       <button className={button} disabled={index === current.length - 1} onClick={() => void action.run(() => bucket.moveMilestone(goal.id, item.id, index + 1))}>↓</button>
       {item.taskId ? <Link className={button} to={'/checklist?task=' + encodeURIComponent(item.taskId)}>Open task</Link> :
         <button className={button} disabled={action.busy} onClick={() => void action.run(() => bucket.createTask(goal.id, item.title, item.id))}>Create task</button>}
-      <button className={button} disabled={action.busy} onClick={() => void action.run(() => bucket.milestoneFlag(goal.id, item.id, 'trash'))}>Trash</button>
+      <TrashButton className={button} disabled={action.busy} onClick={() => void action.run(() => bucket.milestoneFlag(goal.id, item.id, 'trash'))} label={`Trash milestone ${item.title}`} />
     </li>)}</ul>
     {(newOpen || editing) && <form key={draft.id} className="grid gap-2 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget)
       void action.run(async () => { await bucket.milestone(goal.id, { ...draft, title: String(form.get('title') ?? '').trim(), description: String(form.get('description') ?? '').trim(), targetDate: String(form.get('targetDate') ?? '') }); setEditing(undefined); setNewOpen(false) }) }}>
@@ -188,7 +188,7 @@ function GoalDetail({ goal, categories, relations, back }: { goal: Goal; categor
       <button className={button} disabled={action.busy} onClick={() => void action.run(() => bucket.flag(goal.id, 'archived'))}>{goal.data.archived ? 'Unarchive' : 'Archive'}</button>
       <button className={button} disabled={action.busy} onClick={() => void action.run(async () => { await bucket.duplicate(goal.id); setNotice('Goal duplicated.') })}>Duplicate</button>
       <button className={button} disabled={action.busy} onClick={() => void action.run(() => bucket.createTask(goal.id, goal.title))}>Create Checklist task</button>
-      <button className={button} disabled={action.busy} onClick={() => { if (window.confirm(`Move ${goal.title} to Trash?`)) void action.run(async () => { await library.setTrashed('record', goal.id, true); back() }) }}>Trash goal</button></div>
+      <TrashButton className={button} disabled={action.busy} onClick={() => { if (window.confirm(`Move ${goal.title} to Trash?`)) void action.run(async () => { await library.setTrashed('record', goal.id, true); back() }) }} label="Trash goal" /></div>
     <Feedback error={action.error} />{notice && <p role="status" className="text-sm">{notice}</p>}
     {goal.data.description && <p className="whitespace-pre-wrap break-words">{goal.data.description}</p>}
     {goal.data.motivation && <p className="whitespace-pre-wrap break-words text-sm"><strong>Motivation:</strong> {goal.data.motivation}</p>}

@@ -63,8 +63,6 @@ The application shell, navigation, radial menu, shortcuts, and local database se
 | Subscription Tracker | Placeholder |
 | Watchlist | Implemented |
 | Reading Shelf | Implemented |
-| Wishlist | Placeholder |
-| Expense Tracker | Placeholder |
 
 ## System
 

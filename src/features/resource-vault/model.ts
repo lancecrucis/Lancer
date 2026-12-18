@@ -2,7 +2,7 @@ import type { RecordEntry } from '../../data/db'
 import { webUrl } from '../link-library/model'
 
 export const suggestedTypes = ['Documentation', 'Tutorial', 'Research Article', 'Free Tool', 'Online Course', 'Reference',
-  'Developer Tool', 'Design Resource', 'AI Tool', 'Website', 'Other'] as const
+  'Developer Tool', 'Design Resource', 'Website Design', 'AI Tool', 'Website', 'Other'] as const
 export type Relation = { moduleId: string; recordId: string }
 export type ResourceData = { kind: 'vault-resource'; url: string; sourceKey: string; domain: string; description: string;
   resourceType: string; category: string; collectionIds: string[]; tags: string[]; notes: string; imageId: string;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { button, input, Modal } from '../../app/ui'
+import { button, input, Modal, TrashButton } from '../../app/ui'
 import { db } from '../../data/db'
 import { library } from '../../data/library'
 import { RecordFiles } from '../capture/Shared'
@@ -15,15 +15,16 @@ import { suggestedTypes, type Collection, type Resource } from './model'
 import { resourceVault, type BookmarkPreview } from './service'
 
 const viewKey = 'resource-vault:view'
-function Preview({ row }: { row: Resource }) {
+function Preview({ row, large = false }: { row: Resource; large?: boolean }) {
   const file = useLiveQuery(() => row.data.imageId ? db.attachments.get(row.data.imageId) : undefined, [row.data.imageId])
   const [local, setLocal] = useState(''), [failed, setFailed] = useState(false), [iconFailed, setIconFailed] = useState(false)
+  useEffect(() => setFailed(false), [row.data.thumbnailUrl])
   useEffect(() => setIconFailed(false), [row.data.faviconUrl])
   useEffect(() => { setFailed(false); if (!file || file.deletedAt || !file.mime.startsWith('image/')) { setLocal(''); return }
     const url = URL.createObjectURL(file.blob); setLocal(url); return () => URL.revokeObjectURL(url) }, [file])
   const image = local || row.data.thumbnailUrl
-  return <div className="grid h-24 w-32 shrink-0 place-items-center overflow-hidden border border-neutral-200 bg-neutral-50">
-    {image && !failed ? <img alt="Resource thumbnail" src={image} onError={() => setFailed(true)} className="h-full w-full object-contain" /> :
+  return <div className={(large ? 'h-40 w-full' : 'h-24 w-32 shrink-0') + ' grid place-items-center overflow-hidden border border-neutral-200 bg-neutral-50'}>
+    {image && !failed ? <img alt="Resource thumbnail" src={image} onError={() => setFailed(true)} className={large ? 'h-full w-full object-cover' : 'h-full w-full object-contain'} /> :
       row.data.faviconUrl && !iconFailed ? <img alt="Website icon" src={row.data.faviconUrl} onError={() => setIconFailed(true)} className="size-10 object-contain" /> :
         <span className="break-all px-2 text-center text-xs text-neutral-500">{row.data.domain}</span>}
   </div>
@@ -99,7 +100,7 @@ function Detail({ row, collections, back }: { row: Resource; collections: Collec
     <div className="flex flex-wrap gap-2"><button className={button} onClick={() => void open()}>Open website</button><button className={button} onClick={() => void copy()}>Copy URL</button><button className={button} onClick={() => setEdit(true)}>Edit</button>
       <button className={button} onClick={() => void action.run(() => resourceVault.duplicate(row.id))}>Duplicate</button>
       {(['favorite', 'pinned', 'archived'] as const).map(key => <button key={key} className={button} onClick={() => void action.run(() => resourceVault.flag(row.id, key))}>{row.data[key] ? 'Remove ' + key : key === 'archived' ? 'Archive' : 'Mark ' + key}</button>)}
-      <button className={button} onClick={() => setTrash(true)}>Move to Trash</button></div>
+      <TrashButton className={button} onClick={() => setTrash(true)} label="Move to Trash" /></div>
     <a href={row.data.url} target="_blank" rel="noreferrer" className="block break-all text-sm underline">{row.data.url}</a>
     {row.data.description && <p className="whitespace-pre-wrap text-sm">{row.data.description}</p>}
     {row.data.notes && <p className="whitespace-pre-wrap text-sm">{row.data.notes}</p>}
@@ -115,7 +116,7 @@ function Detail({ row, collections, back }: { row: Resource; collections: Collec
       <RecordFiles id={row.id} /></section>
     {notice && <p role="status">{notice}</p>}<Feedback error={action.error} />
     {edit && <Editor row={row} close={() => setEdit(false)} />}
-    {trash && <Modal title="Move resource to Trash?" close={() => setTrash(false)}><p className="mb-3 text-sm">Collections and attachments stay available for restoration.</p><button className={button} onClick={() => void action.run(async () => { await library.setTrashed('record', row.id, true); setTrash(false); back() })}>Move to Trash</button></Modal>}
+    {trash && <Modal title="Move resource to Trash?" close={() => setTrash(false)}><p className="mb-3 text-sm">Collections and attachments stay available for restoration.</p><TrashButton className={button} onClick={() => void action.run(async () => { await library.setTrashed('record', row.id, true); setTrash(false); back() })} label="Move to Trash" /></Modal>}
   </div>
 }
 export function ResourceVault() {
@@ -133,7 +134,7 @@ export function ResourceVault() {
     [value.title, value.data.description, value.data.url, value.data.domain, value.data.category, ...value.data.tags, value.data.notes,
       ...value.data.collectionIds.map(id => collections.find(row => row.id === id)?.title ?? '')].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   rows.sort((a, b) => Number(b.data.pinned) - Number(a.data.pinned) || (sort === 'Recently added' ? b.createdAt.localeCompare(a.createdAt) : sort === 'Recently opened' ? b.data.lastOpenedAt.localeCompare(a.data.lastOpenedAt) : sort === 'Most opened' ? b.data.openCount - a.data.openCount : sort === 'Alphabetical' ? a.title.localeCompare(b.title) : sort === 'Manual order' ? collection ? collection.data.resourceIds.indexOf(a.id) - collection.data.resourceIds.indexOf(b.id) : a.data.order - b.data.order : b.data.updatedAt.localeCompare(a.data.updatedAt)))
-  async function save() { const id = await resourceVault.saveUrl(url); setUrl(''); setParams({ item: id }); setNotice('Resource saved.') }
+  async function save(design = false) { const id = await resourceVault.saveUrl(url, '', '', design ? 'Website Design' : ''); setUrl(''); setParams({ item: id }); setNotice(design ? 'Website design saved. Add notes or a screenshot below.' : 'Resource saved.') }
   async function openSelected() { const picked = resources.filter(row => selected.includes(row.id)); if (!picked.length) return
     if (picked.length > 5 && !window.confirm(`Open ${picked.length} websites in separate tabs?`)) return
     let opened = 0; for (const row of picked) { const tab = window.open(row.data.url, '_blank'); if (tab) { tab.opener = null; opened++; await resourceVault.opened(row.id) } }
@@ -141,12 +142,14 @@ export function ResourceVault() {
   async function copySelected() { try { await navigator.clipboard.writeText(resources.filter(row => selected.includes(row.id)).map(row => row.data.url).join('\n')); setNotice('Selected links copied.') }
     catch { setNotice('Clipboard copy failed. Check browser permissions.') } }
   return <div className="space-y-4">
-    <form className="flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); void action.run(save) }}><div className="min-w-52 flex-1"><Field label="Quick URL"><input type="url" className={input} value={url} onChange={event => setUrl(event.target.value)} placeholder="https://example.com/page" required /></Field></div>
-      <button className={button} disabled={action.busy || !url.trim()}>Save Resource</button></form>
+    <form className="flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); void action.run(() => save()) }}><div className="min-w-52 flex-1"><Field label="Quick URL"><input type="url" className={input} value={url} onChange={event => setUrl(event.target.value)} placeholder="https://example.com/page" required /></Field></div>
+      <button className={button} disabled={action.busy || !url.trim()}>Save Resource</button>
+      <button type="button" className={button} disabled={action.busy || !url.trim()} onClick={() => void action.run(() => save(true))}>Save Website Design</button></form>
+    <p className="text-xs text-neutral-600">Website designs try to use the site’s preview image or icon. If none appears, open the saved entry and paste or upload a screenshot.</p>
     {id ? row ? <Detail row={row} collections={collections} back={() => setParams({})} /> : <><button className={button} onClick={() => setParams({})}>Back to resources</button><p role="status">Resource unavailable. Check Trash.</p></> : <>
       <div className="flex flex-wrap gap-2"><button className={button} onClick={() => setCollectionEdit('new')}>New collection</button><button className={button} onClick={() => setImporting(true)}>Import bookmarks</button>
         {(['html', 'json', 'txt'] as const).map(format => <button key={format} className={button} onClick={() => void action.run(() => resourceVault.exportFile(format))}>Export {format.toUpperCase()}</button>)}<OpenTrashButton /></div>
-      <div className="flex flex-wrap gap-2"><button className={button + ' aria-pressed:bg-neutral-200'} aria-pressed={favorites} onClick={() => setFavorites(!favorites)}>Favorites</button><button className={button + ' aria-pressed:bg-neutral-200'} aria-pressed={pinned} onClick={() => setPinned(!pinned)}>Pinned</button><button className={button + ' aria-pressed:bg-neutral-200'} aria-pressed={archived} onClick={() => setArchived(!archived)}>Archived</button></div>
+      <div className="flex flex-wrap gap-2"><button className={button + ' aria-pressed:bg-neutral-200'} aria-pressed={type === 'Website Design'} onClick={() => setType(type === 'Website Design' ? '' : 'Website Design')}>Website Designs</button><button className={button + ' aria-pressed:bg-neutral-200'} aria-pressed={favorites} onClick={() => setFavorites(!favorites)}>Favorites</button><button className={button + ' aria-pressed:bg-neutral-200'} aria-pressed={pinned} onClick={() => setPinned(!pinned)}>Pinned</button><button className={button + ' aria-pressed:bg-neutral-200'} aria-pressed={archived} onClick={() => setArchived(!archived)}>Archived</button></div>
       <div className="grid gap-2 sm:grid-cols-3"><Field label="Search resources"><input type="search" className={input} value={query} onChange={event => setQuery(event.target.value)} /></Field>
         <Field label="Collection filter"><select className={input} value={selectedCollection} onChange={event => { setSelected([]); setParams(event.target.value ? { collection: event.target.value } : {}) }}><option value="">All collections</option>{collections.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></Field>
         <Field label="Resource type filter"><select className={input} value={type} onChange={event => setType(event.target.value)}><option value="">All</option>{[...new Set(resources.map(row => row.data.resourceType).filter(Boolean))].sort().map(value => <option key={value}>{value}</option>)}</select></Field>
@@ -155,12 +158,12 @@ export function ResourceVault() {
         <Field label="Sort"><select className={input} value={sort} onChange={event => setSort(event.target.value)}>{['Recently updated', 'Recently added', 'Recently opened', 'Most opened', 'Alphabetical', 'Manual order'].map(value => <option key={value}>{value}</option>)}</select></Field>
         <Field label="View"><select className={input} value={view} onChange={event => void action.run(() => db.metadata.put({ key: viewKey, value: event.target.value }))}><option>Visual</option><option>List</option></select></Field></div>
       {collection && <div className="space-y-2 border-y border-neutral-200 py-2"><div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{collection.title}</h2><button className={button} onClick={() => setCollectionEdit(collection)}>Rename</button>
-        <button className={button} onClick={() => void action.run(async () => { await library.setTrashed('record', collection.id, true); setParams({}) })}>Move collection to Trash</button></div>
+        <TrashButton className={button} onClick={() => void action.run(async () => { await library.setTrashed('record', collection.id, true); setParams({}) })} label="Move collection to Trash" /></div>
         <p className="text-sm">{selected.length} websites selected</p><div className="flex flex-wrap gap-2"><button className={button} disabled={!selected.length} onClick={() => void openSelected()}>Open selected</button><button className={button} disabled={!selected.length} onClick={() => void copySelected()}>Copy All Links</button><button className={button} onClick={() => setSelected(rows.map(row => row.id))}>Select all shown</button><button className={button} onClick={() => setSelected([])}>Clear selection</button></div></div>}
       {rows.length === 0 && <p role="status">No matching resources.</p>}
       <ul className={view === 'Visual' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'divide-y divide-neutral-200'}>{rows.map((row, index) => <li key={row.id} className={view === 'Visual' ? 'space-y-2 border border-neutral-200 p-3' : 'flex flex-wrap items-center gap-3 py-2'}>
         {collection && <input type="checkbox" aria-label={'Select ' + row.title} checked={selected.includes(row.id)} onChange={event => setSelected(event.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />}
-        {view === 'Visual' && <Preview row={row} />}
+        {view === 'Visual' && <Preview row={row} large={row.data.resourceType === 'Website Design'} />}
         <div className="min-w-0 flex-1"><Link className="break-words font-semibold underline" to={'?item=' + row.id}>{row.title}</Link><p className="text-xs text-neutral-600">{row.data.domain} · {row.data.resourceType || 'Website'}{row.data.pinned && ' · Pinned'}</p>
           {view === 'Visual' && row.data.description && <p className="line-clamp-2 text-sm">{row.data.description}</p>}</div>
         <button className={button} onClick={() => { const tab = window.open(row.data.url, '_blank'); if (tab) { tab.opener = null; void action.run(() => resourceVault.opened(row.id)) } else setNotice('The browser blocked the new tab.') }}>Open</button>
