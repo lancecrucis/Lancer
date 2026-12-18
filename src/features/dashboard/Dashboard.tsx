@@ -9,8 +9,6 @@ import { dayRange, localDay } from '../time-blocks/model'
 import { progress as roadmapProgress } from '../roadmaps/model'
 import { currentBlock, focusTasks, loadDashboard } from './data'
 import ContributionSkyline from '../../components/ui/contribution-skyline'
-import { AnalyticsBento } from './AnalyticsBento'
-import { buildBento } from './bentoData'
 
 const actionLinks = [
   ['Add Task', '/checklist'], ['Add Quick Note', '/quick-notes'], ['Create Time Block', '/time-block-maker'],
@@ -50,7 +48,6 @@ export function Dashboard() {
   return <div className="space-y-7">
     <p className="text-sm text-neutral-600">{new Date(day + 'T12:00:00').toLocaleDateString(undefined, { dateStyle: 'full' })} · All figures come from records saved in this browser.</p>
     <ContributionSkyline data={data.contributionDays} endDate={day} />
-    <AnalyticsBento data={buildBento(data, day)} />
     <section className="space-y-3"><h2 className="text-xl font-semibold">Overview</h2>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Summary label="Pending today" value={data.pending.length} to="/checklist" featured />
