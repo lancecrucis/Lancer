@@ -5,6 +5,7 @@ import { categories, modules, pathFor } from './app/registry'
 import { RadialFeatures, RadialWheel, useRadial } from './app/Radial'
 import { useShortcuts } from './app/shortcuts'
 import { button, primaryButton, Modal } from './app/ui'
+import { BrandMark } from './app/BrandMark'
 import { errorMessage, initializeStorage } from './data/db'
 import { startSync, supabase } from './data/sync'
 import { Search } from './features/Search'
@@ -35,7 +36,7 @@ const OpportunityTracker = lazy(() => import('./features/opportunities/Opportuni
 const Incubator = lazy(() => import('./features/projects/Incubator').then(module => ({ default: module.Incubator })))
 const PromptLibrary = lazy(() => import('./features/prompt-library/PromptLibrary').then(module => ({ default: module.PromptLibrary })))
 const ResourceVault = lazy(() => import('./features/resource-vault/ResourceVault').then(module => ({ default: module.ResourceVault })))
-const MediaLibrary = lazy(() => import('./features/media/MediaLibrary').then(module => ({ default: module.MediaLibrary })))
+const Watchlist = lazy(() => import('./features/media/Watchlist'))
 const ReadingShelf = lazy(() => import('./features/media/ReadingShelf'))
 const BucketList = lazy(() => import('./features/bucket-list/BucketList').then(module => ({ default: module.BucketList })))
 const Dashboard = lazy(() => import('./features/dashboard/Dashboard').then(module => ({ default: module.Dashboard })))
@@ -134,7 +135,7 @@ function Shell() {
     })
     return () => { active = false; subscription.unsubscribe() }
   }, [])
-  useEffect(() => { document.title = title + ' | Lancer' }, [title])
+  useEffect(() => { document.title = title + ' | Lancer Life OS' }, [title])
   useEffect(() => {
     if (background && location.pathname === background.pathname && location.search === background.search) setBackground(null)
   }, [background, location.pathname, location.search])
@@ -212,7 +213,7 @@ function Shell() {
     'project-and-idea-incubator': <Suspense fallback={<p role="status">Loading projects…</p>}><Incubator /></Suspense>,
     'prompt-library': <Suspense fallback={<p role="status">Loading library…</p>}><PromptLibrary /></Suspense>,
     'resource-vault': <Suspense fallback={<p role="status">Loading resources…</p>}><ResourceVault /></Suspense>,
-    'watchlist': <Suspense fallback={<p role="status">Loading watchlist…</p>}><MediaLibrary key="watchlist" moduleId="watchlist" /></Suspense>,
+    'watchlist': <Suspense fallback={<p role="status">Loading watchlist…</p>}><Watchlist /></Suspense>,
     'reading-shelf': <Suspense fallback={<p role="status">Loading reading shelf…</p>}><ReadingShelf /></Suspense>,
     'bucket-list': <Suspense fallback={<p role="status">Loading goals…</p>}><BucketList /></Suspense>,
     'time-block-maker': <Suspense fallback={<p role="status">Loading calendar…</p>}><TimeBlockMaker /></Suspense>,
@@ -233,7 +234,7 @@ function Shell() {
           onClick={() => setSidebar(value => !(value ?? (!writingNote && window.matchMedia('(min-width: 48rem)').matches)))}>
           <Menu size={18} />
         </button>
-        <Link to={pathFor('dashboard')} onClick={() => setBackground(null)} className="hidden font-bold tracking-tight text-neutral-900 sm:inline">Lancer</Link>
+        <Link to={pathFor('dashboard')} onClick={() => setBackground(null)} className="flex shrink-0 items-center gap-2 font-semibold tracking-tight text-neutral-900" aria-label="Lancer Life OS dashboard"><BrandMark className="size-6" /><span className="hidden whitespace-nowrap sm:inline">Lancer <span className="font-normal text-neutral-500">Life OS</span></span></Link>
         <span className="min-w-0 flex-1 truncate text-sm font-medium sm:border-l sm:border-neutral-300 sm:pl-4">{title}</span>
         <nav className="flex gap-1 sm:gap-2" aria-label="Global actions">
           <button className={button} onClick={() => setAccountOpen(true)} aria-label={signedIn ? 'Account' : 'Log in'} title={signedIn ? 'Account' : 'Log in'}>

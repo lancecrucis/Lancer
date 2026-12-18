@@ -75,6 +75,13 @@ export const media = {
   },
   async favorite(id: string) { await db.transaction('rw', db.records, async () => { const row = await read(id)
     await db.records.put({ ...row, data: { ...row.data, favorite: !row.data.favorite, updatedAt: now() } }) }) },
+  async rating(id: string, rating: number | null) {
+    if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) throw new Error('Rating must be from 1 to 5.')
+    await db.transaction('rw', db.records, async () => {
+      const row = await read(id)
+      await db.records.put({ ...row, data: { ...row.data, rating, updatedAt: now() } })
+    })
+  },
   async cover(id: string, file: File) {
     if (!file.type.startsWith('image/')) throw new Error('Choose an image file.')
     const fileId = await library.addAttachment(id, file)
