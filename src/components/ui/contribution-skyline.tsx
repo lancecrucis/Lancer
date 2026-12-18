@@ -3,7 +3,7 @@ import { Box, Grid3X3 } from 'lucide-react'
 
 export type ContributionDay = { date: string; count: number }
 type Cell = ContributionDay & { week: number; weekday: number; level: number }
-const colors = ['#e8eee9', '#a9d9b2', '#67bd83', '#299765', '#126b4b']
+const colors = ['#ebedf0', '#c6e48b', '#7bc96f', '#239a3b', '#196127']
 const oneDay = 86_400_000
 const dateKey = (time: number) => new Date(time).toISOString().slice(0, 10)
 const keyTime = (key: string) => Date.parse(key + 'T00:00:00Z')
@@ -81,9 +81,9 @@ export default function ContributionSkyline({ data, endDate }: { data: Contribut
         .map(([x, y, z]) => point(x, y, z))
       const xs = bounds.map(value => value[0]), ys = bounds.map(value => value[1])
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
-      const scale = Math.min((width - 28) / (maxX - minX + 1), (height - 24) / (maxY - minY + 1))
+      const scale = Math.min((width - 68) / (maxX - minX + 1), (height - (view === '2d' ? 52 : 28)) / (maxY - minY + 1))
       const left = (width - (maxX - minX) * scale) / 2 - minX * scale
-      const top = (height - (maxY - minY) * scale) / 2 - minY * scale
+      const top = (height - (maxY - minY) * scale) / 2 - minY * scale + (view === '2d' ? 7 : 0)
       const screen = (x: number, y: number, z = 0): [number, number] => { const [px, py] = point(x, y, z); return [left + px * scale, top + py * scale] }
       const maxCount = Math.max(1, model.busiest?.count ?? 1)
       const centerList: { x: number; y: number }[] = []
@@ -95,14 +95,28 @@ export default function ContributionSkyline({ data, endDate }: { data: Contribut
         const a = screen(x, y, rise), b = screen(x + size, y, rise), c = screen(x + size, y + size, rise), d = screen(x, y + size, rise)
         const baseB = screen(x + size, y), baseC = screen(x + size, y + size), baseD = screen(x, y + size)
         if (rise > .03) {
-          polygon(ctx, [b, c, baseC, baseB], '#176847')
-          polygon(ctx, [d, c, baseC, baseD], '#238357')
+          polygon(ctx, [b, c, baseC, baseB], '#196127')
+          polygon(ctx, [d, c, baseC, baseD], '#239a3b')
         }
         polygon(ctx, [a, b, c, d], colors[cell.level])
-        if (selectedRef.current === index) { ctx.strokeStyle = '#143d2e'; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.stroke() }
+        if (selectedRef.current === index) { ctx.strokeStyle = '#171717'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.stroke() }
         centerList.push({ x: (a[0] + c[0]) / 2, y: (a[1] + c[1]) / 2 })
       }
       centers.current = centerList
+      if (morph < .4) {
+        ctx.globalAlpha = 1 - morph / .4
+        ctx.fillStyle = '#737373'
+        ctx.font = '10px system-ui, sans-serif'
+        for (const cell of model.cells) if (cell.date.endsWith('-01')) {
+          const [x] = screen(cell.week + .08, 0)
+          ctx.fillText(new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' }).format(keyTime(cell.date)), x, top - 8)
+        }
+        for (const [day, label] of [[0, 'Mon'], [2, 'Wed'], [4, 'Fri']] as const) {
+          const [, y] = screen(0, day + .65)
+          ctx.fillText(label, Math.max(2, left - 29), y)
+        }
+        ctx.globalAlpha = 1
+      }
     }
     drawRef.current = draw
     const observer = new ResizeObserver(() => { width = wrapper.clientWidth; height = wrapper.clientHeight; draw() })
@@ -133,31 +147,31 @@ export default function ContributionSkyline({ data, endDate }: { data: Contribut
     setSelected(distance < 250 && nearest >= 0 ? nearest : null)
   }
   const chosen = selected === null ? null : model.cells[selected]
-  const monthFormatter = new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' })
-  const months = model.cells.filter(cell => cell.date.endsWith('-01')).map(cell => ({ date: cell.date, label: monthFormatter.format(keyTime(cell.date)) }))
-  return <section className="overflow-hidden rounded-2xl border border-emerald-900/15 bg-white p-4 shadow-sm sm:p-6" aria-label="Checklist contribution skyline">
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="text-xl font-semibold tracking-tight text-emerald-950">Checklist skyline</h2><p className="text-sm text-slate-600">{model.total} tasks completed in the last year</p></div>
-      <div className="flex rounded-xl border border-emerald-900/15 bg-emerald-50 p-1" role="group" aria-label="Chart view">
-        <button type="button" onClick={() => setView('2d')} aria-label="Flat heat map" aria-pressed={view === '2d'} className={'rounded-lg p-2 focus-visible:outline-2 focus-visible:outline-emerald-700 ' + (view === '2d' ? 'bg-emerald-800 text-white' : 'text-emerald-900')}><Grid3X3 size={17} /></button>
-        <button type="button" onClick={() => setView('3d')} aria-label="3D skyline" aria-pressed={view === '3d'} className={'rounded-lg p-2 focus-visible:outline-2 focus-visible:outline-emerald-700 ' + (view === '3d' ? 'bg-emerald-800 text-white' : 'text-emerald-900')}><Box size={17} /></button>
+  const first = model.cells[0]?.date, last = model.cells.at(-1)?.date
+  return <section className="mx-auto min-w-0 w-full max-w-[980px] rounded-xl border border-neutral-200 bg-white p-4 sm:p-5" aria-label="Checklist contribution skyline">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-[15px] font-normal text-neutral-900"><strong className="font-semibold tabular-nums">{model.total.toLocaleString()}</strong> checklist completions in the last year</h2>
+      <div className="flex rounded-md border border-neutral-200 bg-white p-0.5" role="group" aria-label="Chart view">
+        <button type="button" onClick={() => setView('2d')} aria-label="Flat heat map" aria-pressed={view === '2d'} className={'rounded p-1.5 focus-visible:outline-2 focus-visible:outline-neutral-900 ' + (view === '2d' ? 'bg-neutral-950 text-white' : 'text-neutral-500')}><Grid3X3 size={15} /></button>
+        <button type="button" onClick={() => setView('3d')} aria-label="3D skyline" aria-pressed={view === '3d'} className={'rounded p-1.5 focus-visible:outline-2 focus-visible:outline-neutral-900 ' + (view === '3d' ? 'bg-neutral-950 text-white' : 'text-neutral-500')}><Box size={15} /></button>
       </div>
     </div>
-    <div ref={stage} className="h-56 w-full overflow-hidden rounded-xl bg-emerald-50/50 sm:h-64">
+    <div className="min-w-0 rounded-lg border border-neutral-200 bg-white px-3 py-4 sm:px-4">
+    <div ref={stage} className={(view === '2d' ? 'h-36' : 'h-56') + ' min-w-0 w-full overflow-hidden'}>
       <canvas ref={canvas} tabIndex={0} role="img" aria-label={`Checklist activity for the past year, ${model.total} completed tasks`}
-        className="h-full w-full touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+        className="block h-full w-full max-w-full touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
         onPointerMove={event => { if (drag.current && view === '3d') setOrbit(clamp((drag.current.orbit + (event.clientX - drag.current.x) / 420 + .6) / 1.2) * 1.2 - .6); else selectAt(event.clientX, event.clientY) }}
         onPointerDown={event => { if (view === '3d') drag.current = { x: event.clientX, orbit: orbit.current } }} onPointerUp={() => { drag.current = null }}
         onPointerLeave={() => { drag.current = null; setSelected(null) }} onClick={event => selectAt(event.clientX, event.clientY)} onDoubleClick={() => setOrbit(0)}
         onKeyDown={event => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return; event.preventDefault(); setSelected(index => Math.max(0, Math.min(model.cells.length - 1, (index ?? model.cells.length - 1) + (event.key === 'ArrowLeft' ? -7 : event.key === 'ArrowRight' ? 7 : event.key === 'ArrowUp' ? -1 : 1)))) }} />
     </div>
-    <div className="mt-2 flex justify-between text-[11px] text-slate-500" aria-hidden="true">{months.map(month => <span key={month.date}>{month.label}</span>)}</div>
-    <div className="mt-4 grid gap-3 border-t border-emerald-900/10 pt-4 text-sm sm:grid-cols-4">
-      <div><span className="block text-slate-500">Year total</span><strong className="text-xl text-emerald-900">{model.total}</strong></div>
-      <div><span className="block text-slate-500">Busiest day</span><strong className="text-xl text-emerald-900">{model.busiest?.count ?? 0}</strong></div>
-      <div><span className="block text-slate-500">Longest streak</span><strong className="text-xl text-emerald-900">{model.longest} days</strong></div>
-      <div><span className="block text-slate-500">Current streak</span><strong className="text-xl text-emerald-900">{model.current} days</strong></div>
+    <div className="mt-3 grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-xs lg:grid-cols-4">
+      <div><span className="block text-neutral-500">1 year total</span><strong className="block text-2xl font-semibold tabular-nums text-[#196127]">{model.total.toLocaleString()}</strong><span className="text-neutral-500">{first} — {last}</span></div>
+      <div><span className="block text-neutral-500">Busiest day</span><strong className="block text-2xl font-semibold tabular-nums text-[#196127]">{model.busiest?.count ?? 0}</strong><span className="text-neutral-500">{model.busiest?.count ? model.busiest.date : 'No activity yet'}</span></div>
+      <div><span className="block text-neutral-500">Longest streak</span><strong className="block text-2xl font-semibold tabular-nums text-[#196127]">{model.longest} <span className="text-sm font-normal text-neutral-900">days</span></strong></div>
+      <div><span className="block text-neutral-500">Current streak</span><strong className="block text-2xl font-semibold tabular-nums text-[#196127]">{model.current} <span className="text-sm font-normal text-neutral-900">days</span></strong></div>
     </div>
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600"><span aria-live="polite">{chosen ? `${chosen.count} completed on ${chosen.date}` : view === '3d' ? 'Drag to orbit · double-click to reset' : 'Hover or use arrow keys to inspect a day'}</span><span className="flex items-center gap-1">Less{colors.map((_, index) => <span key={index} className={['size-3 rounded-sm', ['bg-[#e8eee9]', 'bg-[#a9d9b2]', 'bg-[#67bd83]', 'bg-[#299765]', 'bg-[#126b4b]'][index]].join(' ')} />)}More</span></div>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500"><span aria-live="polite">{chosen ? `${chosen.count} completed on ${chosen.date}` : view === '3d' ? 'Drag to orbit · double-click to reset' : 'Hover a day for details · arrow keys to explore'}</span><span className="flex items-center gap-1">Less{colors.map((_, index) => <span key={index} className={['size-3 rounded-sm', ['bg-[#ebedf0]', 'bg-[#c6e48b]', 'bg-[#7bc96f]', 'bg-[#239a3b]', 'bg-[#196127]'][index]].join(' ')} />)}More</span></div>
+    </div>
   </section>
 }
