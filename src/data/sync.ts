@@ -8,7 +8,7 @@ const bucket = 'lancer-attachments'
 const accountKey = 'lancer-sync-account'
 const baselineKey = (userId: string) => 'lancer-sync-baseline:' + userId
 type Kind = 'record' | 'attachment'
-type LocalItem = { kind: Kind; id: string; hash: string; value: RecordEntry | Attachment }
+type LocalItem = { kind: Kind; id: string; hash: string; value: RecordEntry | Attachment; blobHash?: string }
 type RemoteItem = { user_id: string; kind: Kind; item_id: string; content_hash: string | null; payload: unknown; revision: number }
 type Baseline = Record<string, { hash: string | null; revision: number }>
 export type SyncStatus = { state: 'unconfigured' | 'signed-out' | 'syncing' | 'synced' | 'error'; detail: string }
@@ -46,7 +46,7 @@ async function describeRecord(value: RecordEntry): Promise<LocalItem> {
 async function describeAttachment(value: Attachment): Promise<LocalItem> {
   const { blob, ...fields } = value
   const blobHash = await sha256(await blob.arrayBuffer())
-  return { kind: 'attachment', id: value.id, hash: await sha256(canonical(fields) + blobHash), value }
+  return { kind: 'attachment', id: value.id, hash: await sha256(canonical(fields) + blobHash), value, blobHash }
 }
 async function currentItem(kind: Kind, id: string) {
   if (kind === 'record') { const value = await db.records.get(id); return value ? describeRecord(value) : undefined }
@@ -77,10 +77,11 @@ async function push(userId: string, local: LocalItem | undefined, remote: Remote
   if (!supabase) throw new Error('Cloud sync is not configured.')
   let payload: unknown = local?.value ?? null
   if (local?.kind === 'attachment') {
+    if (!local.blobHash) throw new Error('Attachment content hash is missing.')
     const file = local.value as Attachment
-    const path = [userId, file.id, crypto.randomUUID()].join('/')
+    const path = [userId, file.id, local.blobHash].join('/')
     const { error } = await supabase.storage.from(bucket).upload(path, file.blob, { contentType: file.mime || 'application/octet-stream', upsert: false })
-    if (error) throw error
+    if (error && Number(error.statusCode) !== 409) throw error
     const { blob: _blob, ...fields } = file
     payload = { ...fields, path }
   }
