@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { button } from '../../app/ui'
+import { button, primaryButton } from '../../app/ui'
 import { errorMessage } from '../../data/db'
 import { checklist } from '../checklist/service'
 import { dayRange, localDay } from '../time-blocks/model'
@@ -16,11 +16,11 @@ const actionLinks = [
   ['Add Learning Item', '/learning-tracker'], ['Capture Project Idea', '/quick-capture'],
   ['Add Event', '/events-tracker'], ['Add Bucket List Goal', '/bucket-list'],
 ]
-function Summary({ label, value, to }: { label: string; value: string | number; to: string }) {
-  return <Link to={to} className="block rounded-xl border border-neutral-200 bg-white p-3 shadow-sm hover:border-neutral-400 hover:bg-neutral-50"><span className="block text-2xl font-semibold">{value}</span><span className="text-sm text-neutral-600">{label}</span></Link>
+function Summary({ label, value, to, featured = false }: { label: string; value: string | number; to: string; featured?: boolean }) {
+  return <Link to={to} className={'block rounded-xl border border-neutral-200 p-4 transition-colors hover:border-neutral-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ' + (featured ? 'bg-[#f5f5f7]' : 'bg-white')}><span className="block text-2xl font-semibold tabular-nums text-neutral-950">{value}</span><span className="text-sm text-neutral-600">{label}</span></Link>
 }
 function ChartPanel({ title, children, note }: { title: string; children: ReactNode; note?: string }) {
-  return <section className="min-w-0 space-y-2 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"><h3 className="font-semibold">{title}</h3>{children}{note && <p className="text-xs text-neutral-600">{note}</p>}</section>
+  return <section className="min-w-0 space-y-2 rounded-xl border border-neutral-200 bg-white p-4"><h3 className="font-semibold">{title}</h3>{children}{note && <p className="text-xs text-neutral-600">{note}</p>}</section>
 }
 export function Dashboard() {
   const [day, setDay] = useState(localDay)
@@ -50,10 +50,10 @@ export function Dashboard() {
     <ContributionSkyline data={data.contributionDays} endDate={day} />
     <section className="space-y-3"><h2 className="text-xl font-semibold">Overview</h2>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Summary label="Pending today" value={data.pending.length} to="/checklist" />
-        <Summary label="Completed today" value={data.completed.length} to="/checklist" />
-        <Summary label="Overdue tasks" value={data.overdue.length} to="/checklist" />
-        <Summary label="Time blocks today" value={data.todayBlocks.length} to="/time-block-maker" />
+        <Summary label="Pending today" value={data.pending.length} to="/checklist" featured />
+        <Summary label="Completed today" value={data.completed.length} to="/checklist" featured />
+        <Summary label="Overdue tasks" value={data.overdue.length} to="/checklist" featured />
+        <Summary label="Time blocks today" value={data.todayBlocks.length} to="/time-block-maker" featured />
         <Summary label="Scheduled hours today" value={uniqueHours} to="/time-block-maker" />
         <Summary label="Currently learning" value={data.activeLearning.length} to="/learning-tracker" />
         <Summary label="Active projects" value={data.activeProjects.length} to="/project-and-idea-incubator" />
@@ -90,9 +90,9 @@ export function Dashboard() {
     </section>
     <section className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-semibold">Weekly activity</h2><select className="rounded border border-neutral-300 px-3 py-2 text-sm" aria-label="Activity period" value={rolling ? 'rolling' : 'week'} onChange={event => setRolling(event.target.value === 'rolling')}><option value="week">Current week</option><option value="rolling">Last seven days</option></select></div>
       <div className="grid gap-3 lg:grid-cols-2">
-        <ChartPanel title="Checklist completions">{data.taskWeek.some(row => row.count) ? <ResponsiveContainer width="100%" height={220}><BarChart data={data.taskWeek}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" name="Completed tasks" fill="#126b4b" /></BarChart></ResponsiveContainer> : <p className="text-sm text-neutral-600">No tasks completed in this period.</p>}</ChartPanel>
-        <ChartPanel title="Planned time by category" note="Hours are summed per block and category. Overlapping blocks are counted in each category; this is planned time, not actual time spent.">{data.allocationChart.length ? <ResponsiveContainer width="100%" height={220}><BarChart data={data.allocationChart} layout="vertical"><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" /><YAxis dataKey="category" type="category" width={110} /><Tooltip /><Bar dataKey="hours" name="Planned hours" fill="#299765" /></BarChart></ResponsiveContainer> : <p className="text-sm text-neutral-600">No planned time blocks in this period.</p>}</ChartPanel>
-        <ChartPanel title="Completed workouts">{data.workoutWeek.some(row => row.count) ? <ResponsiveContainer width="100%" height={220}><BarChart data={data.workoutWeek}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" name="Completed sessions" fill="#67bd83" /></BarChart></ResponsiveContainer> : <p className="text-sm text-neutral-600">No completed workout sessions in this period.</p>}</ChartPanel>
+        <ChartPanel title="Checklist completions">{data.taskWeek.some(row => row.count) ? <ResponsiveContainer width="100%" height={220}><BarChart data={data.taskWeek}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" name="Completed tasks" fill="#171717" /></BarChart></ResponsiveContainer> : <p className="text-sm text-neutral-600">No tasks completed in this period.</p>}</ChartPanel>
+        <ChartPanel title="Planned time by category" note="Hours are summed per block and category. Overlapping blocks are counted in each category; this is planned time, not actual time spent.">{data.allocationChart.length ? <ResponsiveContainer width="100%" height={220}><BarChart data={data.allocationChart} layout="vertical"><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" /><YAxis dataKey="category" type="category" width={110} /><Tooltip /><Bar dataKey="hours" name="Planned hours" fill="#525252" /></BarChart></ResponsiveContainer> : <p className="text-sm text-neutral-600">No planned time blocks in this period.</p>}</ChartPanel>
+        <ChartPanel title="Completed workouts">{data.workoutWeek.some(row => row.count) ? <ResponsiveContainer width="100%" height={220}><BarChart data={data.workoutWeek}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" name="Completed sessions" fill="#a3a3a3" /></BarChart></ResponsiveContainer> : <p className="text-sm text-neutral-600">No completed workout sessions in this period.</p>}</ChartPanel>
         <ChartPanel title="Life goals"><p className="text-sm">{achieved} achieved · {data.goals.length - achieved} remaining</p>{data.goals.length ? <progress className="h-3 w-full accent-neutral-700" aria-label="Life goals achieved" value={achieved} max={data.goals.length} /> : <p className="text-sm text-neutral-600">No Bucket List goals saved.</p>}</ChartPanel>
       </div>
     </section>
@@ -103,6 +103,6 @@ export function Dashboard() {
       <div><h3 className="font-medium">Bucket List</h3>{data.activeGoals.length ? data.activeGoals.slice(0, 5).map(row => <p key={row.id} className="py-1 text-sm"><Link className="underline" to={'/bucket-list?item=' + row.id}>{row.title}</Link>{row.data.progress !== null && ` · ${row.data.progress}% manual progress`}</p>) : <p className="text-sm text-neutral-600">No goals marked In Progress.</p>}</div>
     </div></section>
     <section className="space-y-3"><h2 className="text-xl font-semibold">Recent activity</h2>{data.recent.length ? <ul className="divide-y divide-neutral-200">{data.recent.map(row => <li key={row.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm"><Link className="break-words underline" to={row.path}>{row.title}</Link><span className="text-neutral-600">{row.module} · {new Date(row.at).toLocaleDateString()}</span></li>)}</ul> : <p className="text-sm text-neutral-600">No recent saved records in these modules.</p>}</section>
-    <section className="space-y-3"><h2 className="text-xl font-semibold">Quick actions</h2><div className="flex flex-wrap gap-2">{actionLinks.map(([label, path]) => <Link key={label} to={path} className={button}>{label}</Link>)}</div></section>
+    <section className="space-y-3"><h2 className="text-xl font-semibold">Quick actions</h2><div className="flex flex-wrap gap-2">{actionLinks.map(([label, path], index) => <Link key={label} to={path} className={index === 0 ? primaryButton : button}>{label}</Link>)}</div></section>
   </div>
 }

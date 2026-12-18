@@ -3,7 +3,7 @@ import { Box, Grid3X3 } from 'lucide-react'
 
 export type ContributionDay = { date: string; count: number }
 type Cell = ContributionDay & { week: number; weekday: number; level: number }
-const colors = ['#ebedf0', '#c6e48b', '#7bc96f', '#239a3b', '#196127']
+const colors = ['#ededf0', '#c9c9ce', '#98989e', '#606066', '#1d1d1f']
 const oneDay = 86_400_000
 const dateKey = (time: number) => new Date(time).toISOString().slice(0, 10)
 const keyTime = (key: string) => Date.parse(key + 'T00:00:00Z')
@@ -95,8 +95,8 @@ export default function ContributionSkyline({ data, endDate }: { data: Contribut
         const a = screen(x, y, rise), b = screen(x + size, y, rise), c = screen(x + size, y + size, rise), d = screen(x, y + size, rise)
         const baseB = screen(x + size, y), baseC = screen(x + size, y + size), baseD = screen(x, y + size)
         if (rise > .03) {
-          polygon(ctx, [b, c, baseC, baseB], '#196127')
-          polygon(ctx, [d, c, baseC, baseD], '#239a3b')
+          polygon(ctx, [b, c, baseC, baseB], '#1d1d1f')
+          polygon(ctx, [d, c, baseC, baseD], '#606066')
         }
         polygon(ctx, [a, b, c, d], colors[cell.level])
         if (selectedRef.current === index) { ctx.strokeStyle = '#171717'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.stroke() }
@@ -166,12 +166,12 @@ export default function ContributionSkyline({ data, endDate }: { data: Contribut
         onKeyDown={event => { if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return; event.preventDefault(); setSelected(index => Math.max(0, Math.min(model.cells.length - 1, (index ?? model.cells.length - 1) + (event.key === 'ArrowLeft' ? -7 : event.key === 'ArrowRight' ? 7 : event.key === 'ArrowUp' ? -1 : 1)))) }} />
     </div>
     <div className="mt-3 grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-xs lg:grid-cols-4">
-      <div><span className="block text-neutral-500">1 year total</span><strong className="block text-2xl font-semibold tabular-nums text-[#196127]">{model.total.toLocaleString()}</strong><span className="text-neutral-500">{first} — {last}</span></div>
-      <div><span className="block text-neutral-500">Busiest day</span><strong className="block text-2xl font-semibold tabular-nums text-[#196127]">{model.busiest?.count ?? 0}</strong><span className="text-neutral-500">{model.busiest?.count ? model.busiest.date : 'No activity yet'}</span></div>
-      <div><span className="block text-neutral-500">Longest streak</span><strong className="block text-2xl font-semibold tabular-nums text-[#196127]">{model.longest} <span className="text-sm font-normal text-neutral-900">days</span></strong></div>
-      <div><span className="block text-neutral-500">Current streak</span><strong className="block text-2xl font-semibold tabular-nums text-[#196127]">{model.current} <span className="text-sm font-normal text-neutral-900">days</span></strong></div>
+      <div><span className="block text-neutral-500">1 year total</span><strong className="block text-2xl font-semibold tabular-nums text-neutral-950">{model.total.toLocaleString()}</strong><span className="text-neutral-500">{first} — {last}</span></div>
+      <div><span className="block text-neutral-500">Busiest day</span><strong className="block text-2xl font-semibold tabular-nums text-neutral-950">{model.busiest?.count ?? 0}</strong><span className="text-neutral-500">{model.busiest?.count ? model.busiest.date : 'No activity yet'}</span></div>
+      <div><span className="block text-neutral-500">Longest streak</span><strong className="block text-2xl font-semibold tabular-nums text-neutral-950">{model.longest} <span className="text-sm font-normal text-neutral-900">days</span></strong></div>
+      <div><span className="block text-neutral-500">Current streak</span><strong className="block text-2xl font-semibold tabular-nums text-neutral-950">{model.current} <span className="text-sm font-normal text-neutral-900">days</span></strong></div>
     </div>
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500"><span aria-live="polite">{chosen ? `${chosen.count} completed on ${chosen.date}` : view === '3d' ? 'Drag to orbit · double-click to reset' : 'Hover a day for details · arrow keys to explore'}</span><span className="flex items-center gap-1">Less{colors.map((_, index) => <span key={index} className={['size-3 rounded-sm', ['bg-[#ebedf0]', 'bg-[#c6e48b]', 'bg-[#7bc96f]', 'bg-[#239a3b]', 'bg-[#196127]'][index]].join(' ')} />)}More</span></div>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500"><span aria-live="polite">{chosen ? `${chosen.count} completed on ${chosen.date}` : view === '3d' ? 'Drag to orbit · double-click to reset' : 'Hover a day for details · arrow keys to explore'}</span><span className="flex items-center gap-1">Less{colors.map((_, index) => <span key={index} className={['size-3 rounded-sm', ['bg-[#ededf0]', 'bg-[#c9c9ce]', 'bg-[#98989e]', 'bg-[#606066]', 'bg-[#1d1d1f]'][index]].join(' ')} />)}More</span></div>
     </div>
   </section>
 }

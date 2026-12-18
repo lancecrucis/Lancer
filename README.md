@@ -1,11 +1,11 @@
 # Lancer
 
-Lancer is a local-first, single-user Personal Life OS with a dashboard, module navigation, and shared browser storage. See the feature status below for implemented and deferred modules.
+Lancer is a local-first Personal Life OS with a dashboard, module navigation, and browser storage. Optional Supabase sync connects the same account across devices. See the feature status below for implemented and deferred modules.
 The Dashboard now summarizes saved tasks, time blocks, deadlines, learning, projects, roadmaps, goals, and recent records. Its skyline shows a year of real Checklist completions as a heatmap or 3D view; the other charts show weekly completions, planned time, and completed workouts. Button-like links open a workspace window over the current page, while sidebar navigation stays direct. Subscription figures are omitted until Subscription Tracker exists.
 
 ## Setup
 
-Lancer uses React, TypeScript, Vite, Tailwind CSS, React Router, Lucide, and Dexie for IndexedDB.
+Lancer uses React, TypeScript, Vite, Tailwind CSS, React Router, Lucide, Dexie for IndexedDB, and optional Supabase sync.
 
 1. Install dependencies with `npm ci`.
 2. Start the application with `npm run dev`.
@@ -23,13 +23,25 @@ Run `npm run build` to type-check and build for production. To preview the produ
 
 Data lives in the current browser profile and origin. Browser storage persistence is requested where available. Keep backups outside the browser profile.
 
+## Sync between phone and computer
+
+Without sign-in, each browser has its own IndexedDB database. To enable automatic sync:
+
+1. Create a Supabase project and run [lancer-sync.sql](supabase/lancer-sync.sql) in its SQL editor. This creates an account-scoped items table and a private attachment bucket.
+2. Copy `.env.example` to `.env.local` and enter the project URL and **publishable** key. Never put a service-role or secret key in the web app.
+3. In Supabase Authentication URL settings, allow the exact URLs used to open Lancer, including your production `/settings` URL and localhost `/settings` if you develop locally. Enable email sign-in.
+4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the Vercel project environment, then redeploy.
+5. Open Settings on both devices and use the same email sign-in link. Sync runs after sign-in, when the app becomes visible or reconnects, and roughly once a minute while open. Settings also has **Sync now**.
+
+Records and attachments sync; local shortcut preferences and backup history stay on each device. If the same item changes on two devices before either syncs, Lancer stops that item rather than silently overwriting it. Export a backup from each device before resolving a conflict. Keep regular backups even when sync is enabled. This browser profile is bound to its first sync account; use a separate profile for another account. Large attachments are subject to your Supabase Storage limits.
+
 ## Deploy on Vercel
 
 Use Node.js 20.19.x or 22.12 or later. In this project root, run `npm ci`, `npm run build`, and `npm run preview`. The build writes static files to `dist`. In Vercel, select the Vite preset, keep this project root as the root directory, set the build command to `npm run build`, and set the output directory to `dist`. Use a compatible Node.js version in Vercel. The `vercel.json` rewrite serves `index.html` for direct visits to nested routes.
 
 Before switching from localhost, open Backup and Restore on the exact localhost address where your records live and download a full backup. On the stable production domain, open Backup and Restore, choose that file, review the record and attachment counts, and import it into the empty production database. Check a few records and attachments there before daily use. Reimporting overlapping IDs is blocked. Existing databases upgrade in place when the app opens with a newer Dexie schema. Save regular backups outside the browser profile, especially before changing domains or browsers.
 
-IndexedDB belongs to one browser profile and website origin. Localhost and production, separate devices, and different Vercel preview URLs have separate databases; they do not sync. Clearing site data can erase records. Large attachments may reach a browser storage quota. Persistent storage requests can reduce automatic eviction but do not replace backups. A public deployment exposes the app interface; personal records remain in that browser unless you export them or use a feature that explicitly requests remote metadata. Calendar, full Global Search, Subscription Tracker, and external integrations remain deferred.
+IndexedDB belongs to one browser profile and website origin. Localhost and production, separate devices, and different Vercel preview URLs have separate local databases; signing into the same configured Supabase project and account connects them. Clearing site data can erase local records. Large attachments may reach a browser storage quota. Persistent storage requests can reduce automatic eviction but do not replace backups. A public deployment exposes the app interface; synced personal records are restricted by Supabase Row Level Security. Calendar, full Global Search, Subscription Tracker, and other external integrations remain deferred.
 
 See [architecture](ARCHITECTURE.md), [feature status](FEATURES.md), and [development](DEVELOPMENT.md).
 

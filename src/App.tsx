@@ -4,8 +4,9 @@ import { Menu, Search as SearchIcon, Settings as SettingsIcon, Trash2, Zap } fro
 import { categories, modules, pathFor } from './app/registry'
 import { RadialFeatures, RadialWheel, useRadial } from './app/Radial'
 import { useShortcuts } from './app/shortcuts'
-import { button, Modal } from './app/ui'
+import { button, primaryButton, Modal } from './app/ui'
 import { errorMessage, initializeStorage } from './data/db'
+import { startSync } from './data/sync'
 import { Search } from './features/Search'
 import { Backup, Settings } from './features/Storage'
 import { Trash } from './features/Trash'
@@ -52,15 +53,15 @@ class PageBoundary extends Component<{ children: ReactNode }, { error: string | 
 function Sidebar({ open, close }: { open: boolean | null; close: () => void }) {
   return (
     <aside id="module-navigation" className={(open === null ? 'hidden md:block' : open ? 'block' : 'hidden') +
-      ' fixed top-16 bottom-0 left-0 z-20 w-72 max-w-[90vw] overflow-y-auto border-r border-neutral-200 bg-white p-4 md:sticky md:bottom-auto md:h-[calc(100dvh-4rem)] md:shrink-0'}>
-      <nav aria-label="Modules" className="space-y-5">
+      ' fixed top-16 bottom-0 left-0 z-20 w-72 max-w-[90vw] overflow-y-auto border-r border-neutral-200 bg-[#f5f5f7] p-4 md:sticky md:bottom-auto md:h-[calc(100dvh-4rem)] md:shrink-0'}>
+      <nav aria-label="Modules" className="space-y-6">
         {categories.map(({ name, modules: entries, icon: Icon }) => (
           <section key={name} aria-label={name}>
-            <h2 className="mb-1 flex items-center gap-2 px-2 text-sm font-semibold text-neutral-900"><Icon size={16} aria-hidden="true" />{name}</h2>
+            <h2 className="mb-1 flex items-center gap-2 px-2 text-sm font-semibold text-neutral-600"><Icon size={16} aria-hidden="true" />{name}</h2>
             {entries.map(entry => (
               <NavLink key={entry.id} to={pathFor(entry.id)} onClick={close}
-                className={({ isActive }) => 'block rounded-md px-2 py-1.5 text-sm text-neutral-900 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
-                  (isActive ? 'bg-neutral-100 font-semibold' : '')}>
+                className={({ isActive }) => 'block rounded-lg px-2.5 py-2 text-sm text-neutral-800 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-neutral-950 ' +
+                  (isActive ? 'bg-white font-semibold ring-1 ring-neutral-200' : '')}>
                 {entry.name}
               </NavLink>
             ))}
@@ -114,8 +115,10 @@ function Shell() {
   useEffect(() => {
     void initializeStorage().catch(error => setStorageError(errorMessage(error)))
     window.addEventListener('beforeunload', guardUnsavedNotes)
+    const stopSync = startSync()
     return () => {
       window.removeEventListener('beforeunload', guardUnsavedNotes)
+      stopSync()
     }
   }, [])
   useEffect(() => { document.title = title + ' | Lancer' }, [title])
@@ -210,7 +213,7 @@ function Shell() {
   }
 
   return (
-    <div className="min-h-dvh bg-white text-neutral-900" onClickCapture={handleButtonLink}>
+    <div className="min-h-dvh bg-[#fafafa] text-neutral-950" onClickCapture={handleButtonLink}>
       <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-neutral-200 bg-white px-3 sm:gap-4 sm:px-5">
         <button className={button} aria-label="Toggle sidebar" aria-controls="module-navigation"
           aria-expanded={sidebarOpen ?? undefined}
@@ -223,7 +226,7 @@ function Shell() {
           <button className={button} onClick={openSearch} aria-label="Global Search" title="Global Search (Ctrl + K)">
             <SearchIcon size={16} /><span className="hidden lg:inline">Search</span>
           </button>
-          <button className={button} onClick={() => { radial.cancel(); setCaptureOpen(true) }} aria-label="Quick Capture" title="Quick Capture">
+          <button className={primaryButton} onClick={() => { radial.cancel(); setCaptureOpen(true) }} aria-label="Quick Capture" title="Quick Capture">
             <Zap size={16} /><span className="hidden lg:inline">Quick Capture</span>
           </button>
           {[
@@ -243,7 +246,7 @@ function Shell() {
           setBackground(null)
           if (!window.matchMedia('(min-width: 48rem)').matches) setSidebar(null)
         }} />
-        <main className={writingNote ? "min-h-[calc(100dvh-4rem)] min-w-0 flex-1 bg-neutral-100 px-3 py-5 sm:px-8" : "min-w-0 flex-1 px-5 py-8 sm:px-10"}>
+        <main className={writingNote ? "min-h-[calc(100dvh-4rem)] min-w-0 flex-1 bg-[#f5f5f7] px-3 py-5 sm:px-8" : "min-w-0 flex-1 px-5 py-8 sm:px-10"}>
           <div className={['dashboard', 'roadmaps', 'doom-scrolled', 'github-repos', 'time-block-maker', 'learning-tracker', 'cheat-sheet-maker', 'formula-saver', 'skill-inventory', 'hobby-inventory', 'workout-tracker', 'jobs-tracker', 'events-tracker', 'project-and-idea-incubator', 'prompt-library', 'resource-vault', 'watchlist', 'reading-shelf', 'bucket-list'].includes(current?.id ?? '') ? 'mx-auto max-w-6xl' : 'mx-auto max-w-3xl'}>
             <h1 className={writingNote ? "sr-only" : "break-words text-3xl font-semibold tracking-tight"}>{title}</h1>
             {current && !writingNote && <p className="mt-2 mb-6 text-neutral-700">{current.description}</p>}
