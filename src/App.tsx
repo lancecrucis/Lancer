@@ -132,8 +132,6 @@ function Shell() {
   const writingNote = current?.id === 'quick-notes' && new URLSearchParams(mainLocation.search).has('note')
   const sidebarOpen = sidebar ?? (writingNote ? false : null)
   const title = current?.name ?? (location.pathname === '/' ? 'Dashboard' : 'Page not found')
-  if (location.pathname === '/reset-password') return <PasswordResetPage />
-
   useEffect(() => {
     void initializeStorage().catch(error => setStorageError(errorMessage(error)))
     window.addEventListener('beforeunload', guardUnsavedNotes)
@@ -154,13 +152,6 @@ function Shell() {
     return () => { active = false; subscription.unsubscribe() }
   }, [])
   useEffect(() => { document.title = title + ' | Lancer Life OS' }, [title])
-  if (!authReady) return <div className="grid min-h-dvh place-items-center bg-[#f5f5f7] text-sm text-neutral-500" role="status">Loading Lancer Life OS…</div>
-  if (supabase && !signedIn) return <main className="grid min-h-dvh place-items-center bg-[#f5f5f7] px-4 py-10">
-    <section className="w-full max-w-md rounded-3xl border border-neutral-200 bg-white p-7 shadow-sm sm:p-9">
-      <div className="mb-8 flex items-center gap-3"><BrandMark className="size-10" /><div><h1 className="text-xl tracking-tight"><strong className="font-bold">Lancer</strong> <span className="font-normal">Life OS</span></h1><p className="mt-1 text-sm text-neutral-500">Sign in to continue</p></div></div>
-      <AccountAccess />
-    </section>
-  </main>
   useEffect(() => {
     if (background && location.pathname === background.pathname && location.search === background.search) setBackground(null)
   }, [background, location.pathname, location.search])
@@ -220,6 +211,15 @@ function Shell() {
       else go(pathFor(id))
     },
   })
+
+  if (location.pathname === '/reset-password') return <PasswordResetPage />
+  if (!authReady) return <div className="grid min-h-dvh place-items-center bg-[#f5f5f7] text-sm text-neutral-500" role="status">Loading Lancer Life OS…</div>
+  if (supabase && !signedIn) return <main className="grid min-h-dvh place-items-center bg-[#f5f5f7] px-4 py-10">
+    <section className="w-full max-w-md rounded-3xl border border-neutral-200 bg-white p-7 shadow-sm sm:p-9">
+      <div className="mb-8 flex items-center gap-3"><BrandMark className="size-10" /><div><h1 className="text-xl tracking-tight"><strong className="font-bold">Lancer</strong> <span className="font-normal">Life OS</span></h1><p className="mt-1 text-sm text-neutral-500">Sign in to continue</p></div></div>
+      <AccountAccess />
+    </section>
+  </main>
 
   const pages: Record<string, ReactNode> = {
     'dashboard': <Suspense fallback={<p role="status">Loading dashboard…</p>}><Dashboard /></Suspense>,
