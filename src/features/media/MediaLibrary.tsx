@@ -33,7 +33,7 @@ function Cover({ entry, compact = false }: { entry: MediaEntry; compact?: boolea
   </div>
 }
 
-function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: MediaEntry; order: number; close: () => void }) {
+export function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: MediaEntry; order: number; close: () => void }) {
   const action = useAction()
   const data = row?.data ?? emptyData(moduleId, order)
   const [coverFile, setCoverFile] = useState<File>()
@@ -41,6 +41,7 @@ function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: 
   const [pasted, setPasted] = useState('')
   const [coverId, setCoverId] = useState(data.coverId)
   const [type, setType] = useState(data.type)
+  const [status, setStatus] = useState(displayStatus({ ...row, moduleId, data } as MediaEntry))
   const [unit, setUnit] = useState<ProgressUnit>(data.progressUnit)
   const [rating, setRating] = useState<number | null>(data.rating)
   const attached = useLiveQuery(() => row ? library.listAttachments(row.id) : Promise.resolve([]), [row?.id]) ?? []
@@ -54,13 +55,13 @@ function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: 
     const get = (key: string) => String(form.get(key) ?? '').trim()
     const next: MediaData = { ...data, alternativeTitle: get('alternativeTitle'), author: get('author'), type,
       description: get('description'), coverId, releaseYear: nullable(get('releaseYear')),
-      tags: comma(get('tags')), status: get('status'),
+      tags: comma(get('tags')), status,
       runtimeMinutes: nullable(get('runtimeMinutes')), episodeMinutes: nullable(get('episodeMinutes')),
       totalSeasons: nullable(get('totalSeasons')), currentSeason: nullable(get('currentSeason')),
       progressUnit: unit, progress: Number(get('progress') || 0), total: nullable(get('total')),
       sessionMinutes: nullable(get('sessionMinutes')), rating, sourceUrls: lines(get('sourceUrls')),
       quotes: get('quotes'), notes: get('notes'), favorite: form.has('favorite'), startDate: get('startDate'),
-      completedDate: get('completedDate') }
+      completedDate: moduleId === 'reading-shelf' && status === 'Completed' ? get('completedDate') || new Date().toISOString().slice(0, 10) : get('completedDate') }
     void action.run(async () => {
       const id = await media.save(moduleId, get('title'), next, row?.id ?? savedId)
       setSavedId(id)
@@ -68,7 +69,7 @@ function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: 
       close()
     })
   }
-  return <Modal title={row ? 'Edit title' : 'Add Title'} close={close}>
+  return <Modal title={moduleId === 'reading-shelf' ? row ? 'Edit book' : 'Add book' : row ? 'Edit title' : 'Add Title'} close={close}>
     <div onPaste={paste} className="max-h-[68dvh] overflow-y-auto pr-1">
       <form className="space-y-3" onSubmit={submit}>
         <Field label="Title"><input className={input} name="title" defaultValue={row?.title} required autoFocus /></Field>
@@ -76,8 +77,9 @@ function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: 
           <Field label="Alternative title"><input className={input} name="alternativeTitle" defaultValue={data.alternativeTitle} /></Field>
           {moduleId === 'reading-shelf' && <Field label="Author"><input className={input} name="author" defaultValue={data.author} /></Field>}
           <Field label="Type"><select className={input} value={type} onChange={event => setType(event.target.value)}>{types(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
-          <Field label="Status"><select className={input} name="status" defaultValue={displayStatus({ ...row, moduleId, data } as MediaEntry)}>{statuses(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
+          <Field label="Status"><select className={input} value={status} onChange={event => setStatus(event.target.value)}>{statuses(moduleId).map(value => <option key={value}>{value}</option>)}</select></Field>
         </div>
+        {moduleId === 'reading-shelf' && <label className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm"><input type="checkbox" checked={status === 'Completed'} onChange={event => setStatus(event.target.checked ? 'Completed' : "Haven't read")} />Already read</label>}
         <Field label="Description"><textarea className={input} name="description" rows={2} defaultValue={data.description} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Tags, comma separated"><input className={input} name="tags" defaultValue={data.tags.join(', ')} /></Field>
@@ -113,14 +115,18 @@ function Editor({ moduleId, row, order, close }: { moduleId: MediaModule; row?: 
           <option value="">No cover</option>{attached.filter(file => file.mime.startsWith('image/')).map(file => <option key={file.id} value={file.id}>{file.name}</option>)}
         </select></Field>}
         <Feedback error={action.error} />
-        <button className={button} disabled={action.busy}>Save title</button>
+        <div className="flex items-center gap-2"><button className={button} disabled={action.busy}>Save title</button>
+          {moduleId === 'reading-shelf' && row && <TrashButton className={button} type="button" label={`Trash ${row.title}`} disabled={action.busy} onClick={() => {
+            if (window.confirm(`Move ${row.title} to Trash?`)) void action.run(async () => { await library.setTrashed('record', row.id, true); close() })
+          }} />}
+        </div>
       </form>
       {row && <div className="mt-4"><RecordFiles id={row.id} /></div>}
     </div>
   </Modal>
 }
 
-function Picker({ moduleId, entries, close }: { moduleId: MediaModule; entries: MediaEntry[]; close: () => void }) {
+export function Picker({ moduleId, entries, close }: { moduleId: MediaModule; entries: MediaEntry[]; close: () => void }) {
   const saved = useLiveQuery(() => db.metadata.get(pickerKey(moduleId)), [moduleId])
   const [filters, setFilters] = useState<PickerFilters>(defaultPicker)
   const [chosen, setChosen] = useState<MediaEntry>()

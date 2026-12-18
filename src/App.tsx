@@ -36,6 +36,7 @@ const Incubator = lazy(() => import('./features/projects/Incubator').then(module
 const PromptLibrary = lazy(() => import('./features/prompt-library/PromptLibrary').then(module => ({ default: module.PromptLibrary })))
 const ResourceVault = lazy(() => import('./features/resource-vault/ResourceVault').then(module => ({ default: module.ResourceVault })))
 const MediaLibrary = lazy(() => import('./features/media/MediaLibrary').then(module => ({ default: module.MediaLibrary })))
+const ReadingShelf = lazy(() => import('./features/media/ReadingShelf'))
 const BucketList = lazy(() => import('./features/bucket-list/BucketList').then(module => ({ default: module.BucketList })))
 const Dashboard = lazy(() => import('./features/dashboard/Dashboard').then(module => ({ default: module.Dashboard })))
 
@@ -212,7 +213,7 @@ function Shell() {
     'prompt-library': <Suspense fallback={<p role="status">Loading library…</p>}><PromptLibrary /></Suspense>,
     'resource-vault': <Suspense fallback={<p role="status">Loading resources…</p>}><ResourceVault /></Suspense>,
     'watchlist': <Suspense fallback={<p role="status">Loading watchlist…</p>}><MediaLibrary key="watchlist" moduleId="watchlist" /></Suspense>,
-    'reading-shelf': <Suspense fallback={<p role="status">Loading reading shelf…</p>}><MediaLibrary key="reading-shelf" moduleId="reading-shelf" /></Suspense>,
+    'reading-shelf': <Suspense fallback={<p role="status">Loading reading shelf…</p>}><ReadingShelf /></Suspense>,
     'bucket-list': <Suspense fallback={<p role="status">Loading goals…</p>}><BucketList /></Suspense>,
     'time-block-maker': <Suspense fallback={<p role="status">Loading calendar…</p>}><TimeBlockMaker /></Suspense>,
     'doom-scrolled': <Suspense fallback={<p role="status">Loading saved links…</p>}><LinkLibrary key="doom-scrolled" moduleId="doom-scrolled" /></Suspense>,
