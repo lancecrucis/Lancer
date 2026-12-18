@@ -20,7 +20,7 @@ const posterColors = [
 function Poster({ row, cover, index, selected, select, buttonRef }: { row: MediaEntry; cover?: string; index: number; selected: boolean; select: () => void; buttonRef: (element: HTMLButtonElement | null) => void }) {
   return <button type="button" onClick={select} aria-pressed={selected} aria-label={`Select ${row.title}`}
     ref={buttonRef}
-    className={'group relative flex w-40 shrink-0 flex-col text-left outline-none transition-transform duration-300 focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950 sm:w-48 ' + (selected ? 'z-10 scale-110' : 'scale-90 hover:scale-95')}>
+    className={'group relative flex w-40 shrink-0 flex-col text-left outline-none transition-transform duration-200 ease-out focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950 sm:w-48 ' + (selected ? 'z-10 scale-105' : 'scale-90')}>
     <span className={'relative block aspect-[2/3] w-full overflow-hidden rounded-xl border bg-gradient-to-br transition-all duration-300 ' + posterColors[index % posterColors.length] + (selected ? ' border-white ring-4 ring-white shadow-[0_14px_30px_rgba(0,0,0,0.25)]' : ' border-neutral-200 shadow-sm')}>
       {cover ? <img src={cover} alt="" draggable={false} className="h-full w-full select-none object-cover" /> : <span className="flex h-full select-none flex-col justify-between p-4 text-white"><span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/65">Lancer collection</span><span className="break-words font-serif text-xl font-semibold leading-tight sm:text-2xl">{row.title}</span><span className="text-[10px] uppercase tracking-[0.18em] text-white/65">{row.data.type}</span></span>}
       {displayStatus(row) === 'Completed' && <span className="absolute right-2 top-2 rounded-full bg-white/95 p-1.5 text-neutral-950 shadow" title="Completed"><Check size={14} aria-hidden="true" /></span>}
@@ -84,6 +84,17 @@ export default function Watchlist() {
       })
     }
   }
+  function centeredPoster(frame: HTMLDivElement) {
+    const center = frame.getBoundingClientRect().left + frame.clientWidth / 2
+    return filtered.reduce<MediaEntry | undefined>((best, row) => {
+      const current = posterRefs.current[row.id]
+      const previous = best && posterRefs.current[best.id]
+      if (!current) return best
+      const distance = Math.abs(current.getBoundingClientRect().left + current.clientWidth / 2 - center)
+      const bestDistance = previous ? Math.abs(previous.getBoundingClientRect().left + previous.clientWidth / 2 - center) : Infinity
+      return distance < bestDistance ? row : best
+    }, undefined)
+  }
   function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse' || event.button !== 0 || spinning) return
     scrollAnimation.current?.stop()
@@ -97,7 +108,11 @@ export default function Watchlist() {
       gesture.moved = true
       event.currentTarget.setPointerCapture(event.pointerId)
     }
-    if (gesture.moved) event.currentTarget.scrollLeft = gesture.scrollLeft - distance
+    if (gesture.moved) {
+      event.currentTarget.scrollLeft = gesture.scrollLeft - distance
+      const nearest = centeredPoster(event.currentTarget)
+      if (nearest) setSelectedId(nearest.id)
+    }
   }
   function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
     const gesture = drag.current
@@ -107,15 +122,7 @@ export default function Watchlist() {
     suppressClick.current = true
     window.setTimeout(() => { suppressClick.current = false }, 0)
     const frame = event.currentTarget
-    const center = frame.getBoundingClientRect().left + frame.clientWidth / 2
-    const nearest = filtered.reduce<MediaEntry | undefined>((best, row) => {
-      const current = posterRefs.current[row.id]
-      const previous = best && posterRefs.current[best.id]
-      if (!current) return best
-      const distance = Math.abs(current.getBoundingClientRect().left + current.clientWidth / 2 - center)
-      const bestDistance = previous ? Math.abs(previous.getBoundingClientRect().left + previous.clientWidth / 2 - center) : Infinity
-      return distance < bestDistance ? row : best
-    }, undefined)
+    const nearest = centeredPoster(frame)
     if (nearest) selectPoster(nearest.id)
   }
   function move(direction: number) {
