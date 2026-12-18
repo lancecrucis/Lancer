@@ -4,7 +4,7 @@ import { Menu, Search as SearchIcon, Settings as SettingsIcon, UserRound } from 
 import { categories, modules, pathFor } from './app/registry'
 import { RadialFeatures, RadialWheel, useRadial } from './app/Radial'
 import { useShortcuts } from './app/shortcuts'
-import { button, Modal } from './app/ui'
+import { button, input, Modal } from './app/ui'
 import { BrandMark } from './app/BrandMark'
 import { errorMessage, initializeStorage } from './data/db'
 import { startSync, supabase } from './data/sync'
